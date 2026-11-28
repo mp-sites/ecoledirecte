@@ -1788,6 +1788,12 @@ body.student-mode #homeNewPost{display:none}
 .tl-tx b{font-size:14px;font-weight:700;color:#0f172a;line-height:1.3}
 .tl-tx small{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tl-tag.late{background:#fde2e2;color:#b91c1c}
+.tl-it.tl-multi{cursor:default}
+.tl-it.tl-multi:hover{background:transparent}
+.tl-link{display:block;max-width:100%;padding:0;margin:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-link:hover,.tl-link:focus-visible{color:#0080d0;outline:none}
+.tl-link.done{text-decoration:line-through;opacity:.7}
+
 .tl-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#fff1d6;color:#9a5b00;font-size:11px;font-weight:700;vertical-align:1px}
 
 /* ═══ Publications ═══ */
@@ -5507,12 +5513,16 @@ function isModifiedToday(o){ try{ const v=o&&o.modifiedAt; if(v==null||v==="") r
 function isNewNote(o){ const a=Array.prototype.slice.call(arguments,1); return isCreatedToday(o) || isModifiedToday(o) || isNewDate.apply(null,a); }
 /* Une note dont la valeur (ou le barème, coef, libellé, date, commentaire) change reçoit un horodatage de modification : elle est soulignée toute la journée, chez l'élève comme dans les aperçus */
 const __NSIG={}, __NMOD={}; let __NSNAP=false;
-function noteSig(n){ return [typeof n.note==="number"?n.note:"", n.noteText||"", n.outof, n.coef, n.label||"", n.dateJJMMAA||"", n.comment||""].join("\u00a4"); }
-function snapNoteSigs(){ try{ Object.keys(DATA.notes||{}).forEach(sid=>(DATA.notes[sid]||[]).forEach(n=>{ if(n&&n.id){ __NSIG[n.id]=noteSig(n); if(n.modifiedAt) __NMOD[n.id]=n.modifiedAt; } })); __NSNAP=true; }catch(e){ console.warn("snapNoteSigs",e); } }
+function noteSig(n){ return [typeof n.note==="number"?n.note:"", n.noteText||"", n.outof, n.coef].join("\u00a4"); }   /* seuls la valeur, le barème et le coef déclenchent un nouveau soulignement */
+const __NDATE={};
+function noteDateKey(n){ try{ return normDateISO(n.isoDate||n.dateJJMMAA)||""; }catch(e){ return ""; } }
+function snapNoteSigs(){ try{ Object.keys(DATA.notes||{}).forEach(sid=>(DATA.notes[sid]||[]).forEach(n=>{ if(n&&n.id){ __NSIG[n.id]=noteSig(n); __NDATE[n.id]=noteDateKey(n); if(n.modifiedAt) __NMOD[n.id]=n.modifiedAt; } })); __NSNAP=true; }catch(e){ console.warn("snapNoteSigs",e); } }
 function touchNotes(){ if(!__NSNAP||typeof DATA==="undefined"||!DATA) return; const now=String(Date.now());
   Object.keys(DATA.notes||{}).forEach(sid=>(DATA.notes[sid]||[]).forEach(n=>{ if(!n||!n.id) return; const sg=noteSig(n);
-    if(n.id in __NSIG){ if(__NSIG[n.id]!==sg){ n.modifiedAt=now; __NMOD[n.id]=now; __NSIG[n.id]=sg; } else if(!n.modifiedAt && __NMOD[n.id]) n.modifiedAt=__NMOD[n.id]; }
-    else __NSIG[n.id]=sg; })); }
+    const dk=noteDateKey(n); const laterDate=!!(dk && __NDATE[n.id] && dk>__NDATE[n.id]);   /* date repoussée : soulignée aussi */
+    if(n.id in __NSIG){ if(__NSIG[n.id]!==sg || laterDate){ n.modifiedAt=now; __NMOD[n.id]=now; __NSIG[n.id]=sg; } else if(!n.modifiedAt && __NMOD[n.id]) n.modifiedAt=__NMOD[n.id]; }
+    else __NSIG[n.id]=sg;
+    __NDATE[n.id]=dk; })); }
 
 /* ── Heure de saisie (createdAt, en ms) : sert à ordonner les évaluations individuelles ── */
 const __CTS={};
@@ -9658,9 +9668,41 @@ document.getElementById("deleteClassBtn").addEventListener("click",()=>{
  if(gid){ window.grpDelete(gid); return; }
  const id=document.getElementById("classList").value; if(!id) return;
  const cls=DATA.classes.find(c=>c.id===id);
- openConfirmModal({message:`Supprimer la classe « ${cls?.name||'-'} » ?`,onConfirm:()=>{
-  if(cls) Object.keys(DATA.notes).forEach(sid=>{DATA.notes[sid]=(DATA.notes[sid]||[]).filter(n=>!(n.classCommon&&n.classId===id));});
-  DATA.classes=DATA.classes.filter(c=>c.id!==id); renderClassList(); renderClassSelects(); renderStudentList(); renderClassPanelIfOpen();
+ /* Suppression en cascade : élèves de la classe, leurs notes/compétences/appréciations/comptes/messages/rendus, cours de l'emploi du temps, devoirs et appels de cette classe */
+ const _sids=new Set((DATA.students||[]).filter(s=>s.classId===id).map(s=>s.id)); (cls?.memberIds||[]).forEach(m=>_sids.add(m));
+ const _evs=((DATA.schedule&&DATA.schedule.events)||[]).filter(e=>(e.classIds||[]).includes(id));
+ const _hws=(DATA.homework||[]).filter(h=>h.classId===id);
+ const _nNotes=[..._sids].reduce((t,sid)=>t+((DATA.notes&&DATA.notes[sid])||[]).length,0);
+ openConfirmModal({message:`Supprimer la classe « ${cls?.name||'-'} » supprimera DÉFINITIVEMENT toutes ses données : ${_sids.size} élève(s) (comptes compris), ${_nNotes} note(s) et leurs compétences/appréciations, ${_evs.length} cours de l'emploi du temps, ${_hws.length} devoir(s) et les appels associés. Êtes-vous sûr ?`,okLabel:"Tout supprimer",onConfirm:()=>{
+  const sids=_sids;
+  /* élèves + données rattachées */
+  sids.forEach(sid=>{ if(DATA.notes) delete DATA.notes[sid]; try{ delete ACCOUNTS[sid]; }catch(e){} });
+  DATA.students=(DATA.students||[]).filter(s=>!sids.has(s.id));
+  DATA.classes.forEach(c=>{ if(c.id!==id) c.memberIds=(c.memberIds||[]).filter(m=>!sids.has(m)); });
+  grpEns().forEach(g=>{ g.memberIds=(g.memberIds||[]).filter(m=>!sids.has(m)); });
+  if(Array.isArray(DATA.competencies)) DATA.competencies=DATA.competencies.filter(c=>!sids.has(c.studentId));
+  if(Array.isArray(DATA.appreciations)) DATA.appreciations=DATA.appreciations.filter(a=>!sids.has(a.studentId));
+  if(Array.isArray(DATA.messages)) DATA.messages=DATA.messages.filter(m=>!sids.has(m.sid));
+  if(Array.isArray(DATA.posts)) DATA.posts.forEach(p=>{ if(Array.isArray(p.ids)) p.ids=p.ids.filter(i=>!sids.has(i)); });
+  /* devoirs de la classe et rendus */
+  const hwIds=new Set(_hws.map(h=>h.id));
+  DATA.homework=(DATA.homework||[]).filter(h=>!hwIds.has(h.id));
+  if(Array.isArray(DATA.homeworkSubmissions)) DATA.homeworkSubmissions=DATA.homeworkSubmissions.filter(x=>!hwIds.has(x.homeworkId)&&!sids.has(x.studentId));
+  if(Array.isArray(DATA.homeworkRedo)) DATA.homeworkRedo=DATA.homeworkRedo.filter(x=>!hwIds.has(x.hw)&&!sids.has(x.stu));
+  /* emploi du temps : cours de cette classe supprimés (si plusieurs cibles : la classe est simplement retirée) */
+  const evGone=new Set();
+  if(DATA.schedule&&Array.isArray(DATA.schedule.events)){
+   DATA.schedule.events.forEach(e=>{ if((e.classIds||[]).includes(id)){ e.classIds=e.classIds.filter(x=>x!==id); if(!e.classIds.length) evGone.add(e.id); } });
+   DATA.schedule.events=DATA.schedule.events.filter(e=>!evGone.has(e.id));
+  }
+  /* vie scolaire : appels de la classe, sanctions de ses élèves */
+  const vs=vsEns();
+  vs.appels=(vs.appels||[]).filter(a=>!evGone.has(a.eventId)&&!((a.classIds||[]).length&&(a.classIds||[]).every(x=>x===id)));
+  vs.sanctions=(vs.sanctions||[]).filter(x=>!sids.has(x.sid));
+  /* la classe elle-même (évaluations communes incluses) */
+  DATA.classes=DATA.classes.filter(c=>c.id!==id);
+  renderClassList(); renderClassSelects(); renderStudentList(); renderClassPanelIfOpen();
+  try{ saveData(); }catch(e){ console.warn("saveData:",e); }
  }});
 });
 
@@ -20321,6 +20363,7 @@ function tlItems(){
   try{ if(window.hwSyncGrades) window.hwSyncGrades(); }catch(x){}   /* NR → EA pour les devoirs dont la date est dépassée */
   {
    const sid=AUTH.studentId, tl=[], redo=DATA.homeworkRedo||[];
+   const hwGroups=new Map();   /* devoir (même matière, même jour) → ses tests : une seule notification si plusieurs */
    const mine=h=>{
     if(AUTH.role==="eleve"&&!isPrev()) return true;   /* le serveur n'envoie à l'élève que les devoirs qui le visent */
     try{ if(window.hwMatchesStudent&&window.hwMatchesStudent(h)) return true; }catch(x){}
@@ -20347,11 +20390,20 @@ function tlItems(){
        const late=!done&&h.dateISO<today;   /* date demandée dépassée, test toujours pas fait */
        const iso=late?today:isoOf(new Date(ts));
        const day=new Date(h.dateISO+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
-       tl.push({k:"t"+h.id+"|"+tid,type:"hwt",act:"hwt",ts,iso,today:!done,todo:!done,late,tag:late?"En retard":"À faire",hwId:h.id,testId:tid,stuId:sid,
-        title:"Test à faire pour le "+day,sub:[t.title||"Test en ligne",h.subject].filter(Boolean).join(" · ")});
+       const row={k:"t"+h.id+"|"+tid,type:"hwt",act:"hwt",ts,iso,today:!done,todo:!done,late,tag:late?"En retard":"À faire",hwId:h.id,testId:tid,stuId:sid,
+        title:"Test à faire pour le "+day,sub:[t.title||"Test en ligne",h.subject].filter(Boolean).join(" · ")};
+       row._day=day; row._name=t.title||"Test en ligne"; row._subj=h.subject||""; row._done=done;
+       if(!hwGroups.has(h.id)) hwGroups.set(h.id,[]); hwGroups.get(h.id).push(row);
       }catch(x){ console.warn("test timeline (test):",x); }
      });
     }catch(x){ console.warn("test timeline (devoir):",x); }
+   });
+   hwGroups.forEach(rows=>{
+    if(rows.length===1){ tl.push(rows[0]); return; }
+    const first=rows.slice().sort((a,b)=>b.ts-a.ts)[0], pend=rows.filter(r=>!r._done);
+    tl.push({k:"t"+first.hwId+"|multi",type:"hwt",act:"hwt",ts:first.ts,iso:first.iso,today:pend.length>0,todo:pend.length>0,late:pend.some(r=>r.late),tag:pend.some(r=>r.late)?"En retard":"À faire",
+     hwId:first.hwId,stuId:sid,title:"Tests à faire pour le "+first._day+(first._subj?" · "+first._subj:""),
+     links:rows.map(r=>({hw:r.hwId,test:r.testId,name:r._name,done:r._done}))});
    });
    tl.sort((a,b)=>b.ts-a.ts).forEach(r=>out.push(r));
   }
@@ -20466,6 +20518,11 @@ function renderTimeline(){
   else if(it.type==="appel") dot='<span class="tl-dot appel'+(isNew?" new":"")+'"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></svg></span>';
   else if(it.type==="colle") dot='<span class="tl-dot colle'+(isNew?" new":"")+'" style="--c:'+it.col+'"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18v.5"/></svg></span>';
   else dot='<span class="tl-dot msg'+(isNew?" new":"")+'">'+ICON_MAIL+'</span>';
+  if(it.links&&it.links.length){   /* plusieurs tests du même devoir : la notification n'est pas un bouton, chaque test est un lien */
+   html+='<div class="tl-it tl-multi">'+dot+'<span class="tl-tx"><b>'+esc(it.title)+(it.todo?'<span class="tl-tag'+(it.late?" late":"")+'">'+esc(it.tag||"À faire")+'</span>':"")+'</b>'
+    +it.links.map(l=>'<small><button type="button" class="tl-link'+(l.done?" done":"")+'" data-act="tl" data-kind="hwt" data-hw="'+esc(l.hw)+'" data-test="'+esc(l.test)+'" data-stu="'+esc(it.stuId||"")+'">'+esc(l.name)+'</button></small>').join("")+'</span></div>';
+   return;
+  }
   html+='<button type="button" class="tl-it" data-act="tl" data-kind="'+it.act+'" data-sid="'+esc(it.sid||"")+'" data-ev="'+esc(it.evId||"")+'" data-hw="'+esc(it.hwId||"")+'" data-test="'+esc(it.testId||"")+'" data-stu="'+esc(it.stuId||"")+'" data-san="'+esc(it.san||"")+'" data-day="'+esc(it.type==="grade"?it.iso:"")+'" data-subj="'+esc(it.type==="grade"?(it.subject||""):"")+'" data-per="'+esc(it.type==="grade"?(it.period||""):"")+'">'+dot
    +'<span class="tl-tx"><b>'+esc(it.title)+(it.todo?'<span class="tl-tag'+(it.late?" late":"")+'">'+esc(it.tag||"À corriger")+'</span>':"")+'</b>'+((it.lines&&it.lines.length)?it.lines.map(l=>'<small>'+esc(l)+'</small>').join(""):(it.sub?'<small>'+esc(it.sub)+'</small>':""))+'</span></button>';
  });
@@ -22413,6 +22470,10 @@ document.addEventListener("input",function(e){
 .homework-toolbar .hwf select,.homework-toolbar .hwf .ss-btn{ height:40px; border:1px solid #d5dde8; border-radius:10px; background:#fff; padding:0 12px; box-shadow:none; transition:border-color .15s, box-shadow .15s }
 .homework-toolbar .hwf select:hover,.homework-toolbar .hwf .ss-btn:hover{ border-color:#9fc3e6 }
 .homework-toolbar .hwf select:focus,.homework-toolbar .hwf .ss-btn:focus-visible{ outline:none; border-color:#0080d0; box-shadow:0 0 0 3px rgba(0,128,208,.16) }
+.homework-toolbar .hwf .cs{ display:block; width:100% }
+.homework-toolbar .hwf .cs-btn{ height:40px; min-height:40px; box-sizing:border-box; padding:0 12px; border:1px solid #d5dde8; border-radius:10px; background:#fff; font-size:14px; box-shadow:none }
+.homework-toolbar .hwf .cs-btn:hover{ border-color:#9fc3e6 }
+.homework-toolbar .hwf .cs.open .cs-btn,.homework-toolbar .hwf .cs-btn:focus-visible{ outline:none; border-color:#0080d0; box-shadow:0 0 0 3px rgba(0,128,208,.16) }
 .homework-toolbar .hwf-or{ align-self:end; padding:0 0 11px; font-size:11.5px; font-weight:600; color:#94a3b8; text-transform:none; letter-spacing:.02em }
 .homework-toolbar .hwf-actions{ margin-left:auto; align-self:flex-end }
 .homework-toolbar .hwf-actions .btn{ height:40px; display:inline-flex; align-items:center; gap:8px; padding:0 18px; border-radius:10px; font-weight:600; white-space:nowrap }
@@ -22473,6 +22534,10 @@ body:not(.student-mode) #homeworkView .hw-subtabs ~ .card{ margin-top:0; border-
 .hw-choices .homework-quiz-option,.online-preview-options .online-preview-option,.hwc-choices .hwc-choice{ min-width:0; box-sizing:border-box }
 .hw-choices .homework-quiz-option span,.online-preview-options .online-preview-option span,.hwc-choices .hwc-txt{ min-width:0; overflow-wrap:anywhere }
 .hw-choices img,.online-preview-options img,.hwc-choices img{ max-width:100% }
+/* Mobile : propositions en liste (une par ligne), deux par ligne seulement sur ordinateur */
+@media (max-width:760px){
+.homework-quiz-options.hw-choices,.online-preview-options,.hwc-choices{ grid-template-columns:minmax(0,1fr) !important }
+}
 
 /* ── Tests : boutons à gauche, puis recherche, puis filtre matière (sans dépasser) ── */
 #onlineTestsView .online-tests-toolbar{ display:flex !important; flex-wrap:wrap !important; justify-content:flex-start !important; align-items:center !important; gap:10px !important; width:100%; max-width:100%; box-sizing:border-box }
