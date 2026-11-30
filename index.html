@@ -1780,7 +1780,7 @@ body.student-mode #homeNewPost{display:none}
 .tl-it:hover{background:#eff8fe}
 .tl-dot{--c:#0080d0;position:relative;z-index:1;flex:none;width:50px;height:50px;border-radius:50%;border:1.5px solid #d3dce6;background:#fff;color:var(--c);display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;letter-spacing:-.02em;box-sizing:border-box}
 .tl-dot.new{border-color:var(--c);border-width:4px}
-.tl-dot.sub{--c:#0d9488}
+.tl-dot.sub{--c:#7c3aed}
 .tl-dot.msg{--c:#d97706}
 .tl-dot.hwt{--c:#7c3aed}
 .tl-dot svg{display:block}
@@ -1806,6 +1806,14 @@ body.student-mode #homeNewPost{display:none}
 .post-act:hover{background:rgba(255,255,255,.9)}
 .post-body{font-size:15px;line-height:1.55}
 .post-body p{margin:0 0 .6em}
+.post-body img{max-width:100%;height:auto;border-radius:10px;display:block;margin:8px 0}
+.post-body img.post-img{cursor:zoom-in}
+#pmEditor img{max-width:100%;height:auto;border-radius:8px;cursor:pointer}
+.pm-upl{display:inline-flex;flex-direction:column;gap:4px;min-width:210px;padding:8px 10px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;font-size:12.5px;color:#1e3a5f;user-select:none;vertical-align:middle}
+.pm-upl-track{display:block;height:8px;border-radius:99px;background:#dbeafe;overflow:hidden}
+.pm-upl-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0ea5e9,#2563eb);transition:width .2s}
+.pm-upl-track i.w{background:repeating-linear-gradient(45deg,#2563eb 0 12px,#60a5fa 12px 24px);background-size:34px 34px;animation:wrStripe .8s linear infinite}
+.pm-hint{font-size:12px;color:#64748b;margin-top:6px}
 .post-body ul,.post-body ol{margin:.3em 0 .6em;padding-left:1.4em}
 
 /* ═══ Fenêtre de création de post ═══ */
@@ -2286,6 +2294,7 @@ header .header-actions{margin-left:auto;align-items:center}
 /* ── Devoirs : cases à cocher (élève) + couleurs du calendrier ── */
 .homework-calendar-day.hw-past{ background:#e5e7eb; border-color:#d1d5db; color:#6b7280 }
 .homework-calendar-day.hw-past:hover{ background:#dcdfe4; border-color:#c4c9d1 }
+.homework-calendar-day.hw-past.hw-past-todo,.homework-calendar-day.hw-past.hw-past-todo:hover{ border-color:#ef4444; box-shadow:inset 0 0 0 1px #ef4444 }
 .homework-calendar-day.hw-todo{ background:#fee2e2; border-color:#f87171; color:#b91c1c }
 .homework-calendar-day.hw-todo:hover{ background:#fecaca; border-color:#ef4444 }
 .homework-calendar-day.hw-done{ background:#dcfce7; border-color:#4ade80; color:#15803d }
@@ -2568,6 +2577,12 @@ body.student-mode .hw-subtabs{ display:none !important }
 .wr-pick span{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .wr-pick button{ border:none; background:none; color:#dc2626; font-size:18px; cursor:pointer; line-height:1 }
 .wr-send{ margin-top:10px }
+.wr-prog{ margin-top:10px }
+.wr-prog-track{ height:10px; border-radius:99px; background:#dbeafe; overflow:hidden }
+.wr-prog-bar{ height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#0ea5e9,#2563eb); transition:width .25s ease }
+.wr-prog-bar.wait{ background:repeating-linear-gradient(45deg,#2563eb 0 12px,#60a5fa 12px 24px); background-size:34px 34px; animation:wrStripe .8s linear infinite }
+@keyframes wrStripe{ to{ background-position:34px 0 } }
+.wr-prog-txt{ margin-top:4px; font-size:12.5px; color:#475569 }
 .hw-subtabs{ display:flex; gap:4px; padding:0; background:transparent; border-radius:0; border-bottom:1px solid #e2e8f0; margin-bottom:14px }
 .hw-subtabs .subtab-btn{ background:transparent; border:none; border-bottom:3px solid transparent; border-radius:0; padding:8px 16px; margin-bottom:-1px; color:#64748b; font-weight:600; box-shadow:none }
 .hw-subtabs .subtab-btn:hover:not(.active){ background:transparent; color:#0471b5 }
@@ -2786,7 +2801,7 @@ body.student-mode .hw-subtabs{ display:none !important }
  <section id="homeworkView" class="view">
   <div class="subtabs hw-subtabs" id="hwSubtabs" role="tablist" aria-label="Devoirs">
    <button type="button" class="subtab-btn active" data-hwsub="devoirs" role="tab">Devoirs</button>
-   <button type="button" class="subtab-btn" data-hwsub="rendus" role="tab">Devoirs rendus</button>
+   <button type="button" class="subtab-btn" data-hwsub="rendus" role="tab">Devoirs rendus<span class="wr-dot wr-dot-tab" id="wrSubDot" hidden></span></button>
   </div>
   <div class="card" id="hwDevoirsPane">
    <div class="card-body">
@@ -2851,8 +2866,11 @@ body.student-mode .hw-subtabs{ display:none !important }
       <button type="button" data-pm-cmd="insertUnorderedList" title="Liste à puces">•</button>
       <input type="color" value="#0f172a" data-pm-col="foreColor" title="Couleur du texte" aria-label="Couleur du texte">
       <input type="color" value="#fef08a" data-pm-col="hiliteColor" title="Surlignage" aria-label="Surlignage">
+      <button type="button" data-pm-img="1" title="Insérer une image" aria-label="Insérer une image"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 9"/></svg></button>
+      <input type="file" id="pmImgInput" accept="image/*" multiple hidden>
      </div>
      <div id="pmEditor" contenteditable="true" data-placeholder="Écris ton message ici…"></div>
+     <div class="pm-hint">Images : bouton ci-dessus, ou colle / glisse une image dans le texte. Double-clic sur une image pour changer sa taille.</div>
     </div>
     <div class="pm-sec"><div class="pm-lab">Visible par</div><div id="pmPick"></div></div>
    </div>
@@ -5912,6 +5930,17 @@ function importCSV(text){
 }
 
 // ── LOCKS ────────────────────────────────────────────────────────────────────
+/* Trimestre affiché par défaut à l'ouverture : le trimestre qui suit le dernier trimestre verrouillé (T1 verrouillé → T2, etc.) */
+function defaultOpenPeriod(){
+ const ks=["T1","T2","T3","T4"]; let last=-1;
+ ks.forEach((k,i)=>{ if(LOCKED_PERIODS[k]) last=i; });
+ return ks[Math.min(last+1,ks.length-1)];
+}
+function applyDefaultOpenPeriod(){
+ const p=defaultOpenPeriod();
+ try{ LAST_ACTIVE_STUDENT_PERIOD=p; }catch(e){}
+ try{ LAST_ACTIVE_CLASS_PERIOD=p; CURRENT_PREVIEW_PERIOD=p; CLS_PERIOD_INIT=true; }catch(e){}
+}
 function initLocksEvents(){
  document.querySelectorAll(".lock-btn").forEach(btn=>{
   btn.onclick = (e) => {
@@ -11188,6 +11217,7 @@ const appreciationStudentList=document.getElementById("appreciationStudentList")
 const appreciationPlaceholder=document.getElementById("appreciationPlaceholder");
 const appreciationContent=document.getElementById("appreciationContent");
 let CURRENT_APP_STUDENT=null,CURRENT_APP_PERIOD="T1";
+function appPeriodLocked(p){ return !!p && p!=="YEAR" && !!LOCKED_PERIODS[p]; }   /* trimestre verrouillé : appréciations en lecture seule */
 
 if(appreciationSearch) appreciationSearch.addEventListener("input",renderAppreciationStudentList);
 if(appreciationClassFilter) appreciationClassFilter.addEventListener("change",renderAppreciationStudentList);
@@ -11354,6 +11384,10 @@ function renderAppreciationUI(){
  
  html+=`</tbody></table>`;
  appreciationContent.innerHTML=html;
+ if(appPeriodLocked(CURRENT_APP_PERIOD)){
+  appreciationContent.querySelectorAll("textarea").forEach(t=>{ t.disabled=true; t.classList.add("app-locked"); });
+  appreciationContent.querySelectorAll(".app-ok-btn,#appToggleAll").forEach(b=>{ b.disabled=true; b.title="Trimestre verrouillé : les appréciations ne sont plus modifiables"; });
+ }
 }
 
 
@@ -11372,7 +11406,7 @@ function appOkBtnHtml(off,subjectEsc,isGeneral){
  return `<button type="button" class="app-ok-btn${off?' off':''}" data-subject="${subjectEsc}" data-general="${isGeneral?1:0}" title="${title}" aria-label="${title}" onclick="toggleAppOff(this)">${ico}</button>`;
 }
 window.toggleAppOff=function(btn){
- if(!CURRENT_APP_STUDENT) return;
+ if(!CURRENT_APP_STUDENT||appPeriodLocked(CURRENT_APP_PERIOD)) return;
  const isGen=btn.dataset.general==="1";
  const subj=isGen?"__GENERAL__":btn.dataset.subject;
  const ta=btn.parentElement.querySelector("textarea");
@@ -11389,7 +11423,7 @@ window.toggleAppOff=function(btn){
 };
 
 window.toggleAllAppOff=function(){
- if(!CURRENT_APP_STUDENT) return;
+ if(!CURRENT_APP_STUDENT||appPeriodLocked(CURRENT_APP_PERIOD)) return;
  const stu=DATA.students.find(s=>s.id===CURRENT_APP_STUDENT); const cls=stu&&DATA.classes.find(c=>c.id===stu.classId); if(!cls) return;
  const keys=[...studentSubjectNames(stu),"__GENERAL__"];
  const allOff=keys.every(k=>isAppOff(CURRENT_APP_STUDENT,CURRENT_APP_PERIOD,k));
@@ -11403,7 +11437,7 @@ window.toggleAllAppOff=function(){
 };
 
 window.saveGeneralAppreciationInput=function(el){
-  if(!CURRENT_APP_STUDENT) return;
+  if(!CURRENT_APP_STUDENT||appPeriodLocked(CURRENT_APP_PERIOD)) return;
   if(!DATA.generalAppreciations) DATA.generalAppreciations = {};
   if(!DATA.generalAppreciations[CURRENT_APP_STUDENT]) DATA.generalAppreciations[CURRENT_APP_STUDENT] = {};
   DATA.generalAppreciations[CURRENT_APP_STUDENT][CURRENT_APP_PERIOD] = el.value.trim();
@@ -11411,7 +11445,7 @@ window.saveGeneralAppreciationInput=function(el){
 };
 
 window.switchAppreciationPeriod=function(p){CURRENT_APP_PERIOD=p;renderAppreciationUI();renderAppreciationStudentList();updateTabWarningIndicators();};
-window.saveAppreciationInput=function(el){if(!CURRENT_APP_STUDENT) return;saveAppreciation(CURRENT_APP_STUDENT,CURRENT_APP_PERIOD,el.dataset.subject,el.value.trim()); saveData(); updateTabWarningIndicators(); renderAppreciationStudentList();};
+window.saveAppreciationInput=function(el){if(!CURRENT_APP_STUDENT||appPeriodLocked(CURRENT_APP_PERIOD)) return;saveAppreciation(CURRENT_APP_STUDENT,CURRENT_APP_PERIOD,el.dataset.subject,el.value.trim()); saveData(); updateTabWarningIndicators(); renderAppreciationStudentList();};
 
 function getStudentAverageForSubject(sid,subject,period){
  const all=DATA.notes[sid]||[];
@@ -11423,6 +11457,7 @@ function getStudentAverageForSubject(sid,subject,period){
 }
 function getAppreciation(sid,period,subject){if(!DATA.appreciations) return "";const found=DATA.appreciations.find(a=>a.studentId===sid&&a.period===period&&a.subject===subject);return found?found.text:"";}
 function saveAppreciation(sid,period,subject,text){
+ if(appPeriodLocked(period)) return;   /* trimestre verrouillé : aucune modification */
  if(!DATA.appreciations) DATA.appreciations=[];
  const idx=DATA.appreciations.findIndex(a=>a.studentId===sid&&a.period===period&&a.subject===subject);
  if(text){if(idx>=0) DATA.appreciations[idx].text=text;else DATA.appreciations.push({id:'app_'+Math.random().toString(36).slice(2),studentId:sid,period,subject,text});}
@@ -12146,7 +12181,7 @@ window.onbeforeunload = function(e) {
 
 // ── CONNEXION + SYNCHRONISATION GOOGLE SHEETS (via Google Apps Script) ───────
 const CLOUD_URL = "https://script.google.com/macros/s/AKfycbziu6cd7ODL18lWRDKQjV5xJ4ch7qGgh9A-dRTERzwUPI63eI5Z-EpKdzMMeyE1YS6N/exec";
-const CLOUD = { enabled:true, ready:false, timer:null, saving:false, again:false, rev:0, srev:null, stale:false, lastTry:null, lastCheck:0, lastSnap:null, retryAt:0, polling:false };
+const CLOUD = { enabled:true, ready:false, timer:null, saving:false, again:false, rev:0, srev:null, stale:false, lastTry:null, lastCheck:0, lastSnap:null, lastAccSig:null, retryAt:0, polling:false };
 function cloudSnapshot(csv){
  try{ return (csv==null?buildCSVText():csv)+"\n#ACCOUNTS#"+JSON.stringify(DATA.students.map(s=>[s.id,ACCOUNTS[s.id]?.login||"",ACCOUNTS[s.id]?.pwd||"",ACCOUNTS[s.id]?.bloque?1:0])); }
  catch(e){ return null; }
@@ -12181,12 +12216,15 @@ async function gzipB64(str){
  for(let i=0;i<bytes.length;i+=CH) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));
  return btoa(bin);
 }
+const API_UPLOADS={ uploadFile:1, uploadImage:1, workUpload:1, workChunk:1 };   // gros envois : jamais de compression gzip (fichiers déjà compressés), délai long
 // Délai maximal + nouvelles tentatives automatiques (serveur occupé, réseau coupé, requête trop longue)
-async function api(action,extra){
+// opts.onProgress(octetsEnvoyés,total,envoiTerminé) : suit l'envoi (barre de progression)
+async function api(action,extra,opts){
  const EDX=(typeof EDC!=="undefined"&&EDC&&EDC.ro)?{ro:1,snap:EDC.snap||""}:{};
+  const isUp=!!API_UPLOADS[action];
  const TK=action==="login"?{}:{token:AUTH.token};
  let payload=JSON.stringify(Object.assign({action},TK,EDX,extra||{}));
- if(extra && payload.length>12000 && typeof CompressionStream!=="undefined"){
+ if(!isUp && extra && payload.length>12000 && typeof CompressionStream!=="undefined"){
   try{
    const z=await gzipB64(JSON.stringify(extra));
    const small=JSON.stringify(Object.assign({action},TK,{gz:z},EDX));
@@ -12194,10 +12232,11 @@ async function api(action,extra){
   }catch(e){ /* on envoie sans compression */ }
  }
  // setProf change le mot de passe : on ne le rejoue jamais automatiquement après un échec réseau
- const rejouable = action!=="setProf" && action!=="adminSetPass" && action!=="adminSetSupreme" && action!=="uploadFile" && action!=="workUpload" && action!=="workCreate" && action!=="workUpdate" && action!=="workDelete";
+ // (workUpload remplace le rendu entier : le rejouer est sans risque)
+ const rejouable = action!=="setProf" && action!=="adminSetPass" && action!=="adminSetSupreme" && action!=="uploadFile" && action!=="workCreate" && action!=="workUpdate" && action!=="workDelete";
  const rendu = action==="submitHomeworkSubmission";
- const maxTry = action==="rev" ? 1 : (rendu ? 6 : 3);
- const delai = action==="rev" ? 25000 : (rendu ? 45000 : 60000);
+ const maxTry = action==="rev" ? 1 : (rendu ? 6 : (isUp ? 2 : 3));
+ const delai = action==="rev" ? 25000 : (rendu ? 45000 : (action==="workChunk" ? 40000 : (isUp ? 180000 : 60000)));
  const attente = essai => Math.min(9000, 700*Math.pow(2,essai)) + Math.random()*700;   // attente croissante + décalage aléatoire : évite que tous les élèves réessaient en même temps
  let derniere=null;
  for(let essai=0;essai<maxTry;essai++){
@@ -12208,7 +12247,7 @@ async function api(action,extra){
    const j=await r.json();
    if(to) clearTimeout(to);
    if(j && j.expired && AUTH.role && !EDC){ try{ sessionStorage.setItem("ed_expired","1"); }catch(e){} authClear(); location.reload(); return j; }   // session expirée : retour à la connexion
-    if(j && j.blocked && AUTH.role==="eleve" && !EDC){ edBlockedKick(); return j; }
+   if(j && j.blocked && AUTH.role==="eleve" && !EDC){ edBlockedKick(); return j; }
    if(j && j.ok===false && j.error==="busy" && essai<maxTry-1){ await cloudSleep(attente(essai)); continue; }
    return j;
   }catch(e){
@@ -12290,8 +12329,10 @@ async function cloudPull(){
   importCSV(j.lines.join("\n"));
   ensureSubjectRegistry(); backfillClassSubjectsFromRegistry();
  }
+ if(!window.__defPerDone){ window.__defPerDone=true; try{ applyDefaultOpenPeriod(); }catch(e){} }   /* une seule fois par session : ouverture sur le trimestre suivant le dernier verrouillé */
  rebuildUI();
  CLOUD.lastSnap=cloudSnapshot();
+ if(AUTH.role==="prof"){ try{ CLOUD.lastAccSig=JSON.stringify(cloudAccList()); }catch(e){ CLOUD.lastAccSig=null; } }
  if(AUTH.role==="eleve") applyStudentMode();
  return j;
 }
@@ -12326,6 +12367,7 @@ function loginMsg(m){
 }
 /* Ouvre la page avec un jeton de session déjà obtenu (connexion, session enregistrée, consultation) */
 async function enterSession(user,token){
+ window.__defPerDone=false;
  AUTH.user=user; AUTH.token=token; AUTH.role="";
  try{
   await cloudPull();
@@ -12429,11 +12471,12 @@ document.getElementById("settingsForm")?.addEventListener("submit",async(e)=>{
  }catch(err){ settingsMsg("Échec de l'enregistrement ("+err.message+")"); }
 });
 
+function cloudAccList(){ return DATA.students.filter(s=>ACCOUNTS[s.id]).map(s=>({id:s.id,login:ACCOUNTS[s.id].login,pwd:ACCOUNTS[s.id].pwd,bloque:!!ACCOUNTS[s.id].bloque})); }
 function cloudSchedule(){
  if(AUTH.role!=="prof") return;
  if(!CLOUD.ready){ cloudStatus("error","Non connecté – modifications NON enregistrées."); return; }
  cloudStatus("pending","Enregistrement dans Google Sheets…");
- clearTimeout(CLOUD.timer); CLOUD._fired=false; CLOUD.timer=setTimeout(()=>{CLOUD._fired=true;cloudPush(false);},500);
+ clearTimeout(CLOUD.timer); CLOUD._fired=false; CLOUD.timer=setTimeout(()=>{CLOUD._fired=true;cloudPush(false);},350);
 }
 async function cloudPush(force){
  if(AUTH.role!=="prof"){ IS_MODIFIED=false; return; }   // les élèves n'enregistrent pas le carnet (le serveur refuse)
@@ -12443,16 +12486,18 @@ async function cloudPush(force){
   const csv=buildCSVText();                 // construit une seule fois (avant : 3 fois par enregistrement)
   const snap=cloudSnapshot(csv);
   const lines=csvToLogicalLines(csv);
-  const accounts=DATA.students.filter(s=>ACCOUNTS[s.id]).map(s=>({id:s.id,login:ACCOUNTS[s.id].login,pwd:ACCOUNTS[s.id].pwd,bloque:!!ACCOUNTS[s.id].bloque}));
+  const accounts=cloudAccList();
+  const accSig=JSON.stringify(accounts), accChanged=(accSig!==CLOUD.lastAccSig);   // comptes envoyés seulement s'ils ont changé : enregistrement bien plus rapide
   const cancelled=[...(window.HW_CANCELLED_SUBS||[])];
   const deletedMsgs=[...(window.HW_DELETED_MSGS||[])];   // messages supprimés par le professeur (le serveur ne doit pas les ré-ajouter)
   // Identifiant de requête : réutilisé UNIQUEMENT pour renvoyer exactement les mêmes données après un échec réseau
   // (le serveur ne les applique alors pas deux fois)
   const cle=(snap||"")+"|"+cancelled.join(",")+"|"+deletedMsgs.join(",")+"|"+(force?1:0);
   if(!CLOUD.lastTry||CLOUD.lastTry.cle!==cle) CLOUD.lastTry={cle,id:Date.now().toString(36)+Math.random().toString(36).slice(2,8)};
-  const j=await api("save",{lines,accounts,cancelled,deletedMsgs,baseRev:CLOUD.rev,force:!!force,reqId:CLOUD.lastTry.id});
+  const j=await api("save",Object.assign({lines,cancelled,deletedMsgs,baseRev:CLOUD.rev,force:!!force,reqId:CLOUD.lastTry.id},accChanged?{accounts}:{}));
   if(j.ok){
    CLOUD.rev=j.rev; CLOUD.lastSnap=snap; CLOUD.retryAt=0; CLOUD.lastTry=null;
+   if(accChanged) CLOUD.lastAccSig=JSON.stringify(accounts.map(a=>({id:a.id,login:a.login,pwd:"",bloque:a.bloque})));   // les mots de passe saisis sont vidés juste après
    try{ const sent={}; accounts.forEach(a=>{ if(a.pwd) sent[a.id]=a.pwd; }); const ids=Object.keys(sent);
     if(ids.length){ const same=(cloudSnapshot()===snap); ids.forEach(id=>{ const a=ACCOUNTS[id]; if(a&&a.pwd===sent[id]){ a.pwd=""; a.hasPwd=true; } }); if(same) CLOUD.lastSnap=cloudSnapshot(); } }catch(x){}
    if(j.merged){ CLOUD.stale=true; setTimeout(()=>cloudCheckRemoteUpdates(false),600); }   // le serveur a fusionné des rendus d'élèves ou les modifications d'un autre appareil : on les recharge
@@ -12528,7 +12573,7 @@ function cloudPollDelay(){
 // Sauvegarde automatique universelle : toute différence entre l'état affiché et le dernier état
 // enregistré (note, appréciation, classe, évaluation de classe, matière, verrou, compte…) déclenche l'envoi.
 function cloudWatch(){
- if(AUTH.role!=="prof"||!CLOUD.ready||CLOUD.saving||CLOUD.timer&&!CLOUD._fired) return;
+ if(AUTH.role!=="prof"||!CLOUD.ready||CLOUD.saving||CLOUD.timer&&!CLOUD._fired||document.visibilityState==="hidden") return;
  if(Date.now()<CLOUD.retryAt) return;
  const cur=cloudSnapshot();
  if(cur!==null && cur!==CLOUD.lastSnap){ IS_MODIFIED=true; cloudSchedule(); }
@@ -15220,6 +15265,7 @@ function initApp(){
     try{
      if(btn){ btn.disabled=true; btn.textContent="Envoi de « "+f.name.slice(0,24)+" »…"; }
      const data=await hwReadB64(f);
+     const nomCourt=f.name.slice(0,24);
      const j=await api("uploadFile",{ name:f.name.slice(0,120), mime:f.type||"", data });
      if(!j||!j.ok||!j.id) throw new Error((j&&j.error)||"échec de l’envoi");
      draft.files.push({ id:j.id, name:j.name||f.name, mime:j.mime||f.type||"", size:j.size||f.size });
@@ -15734,7 +15780,7 @@ function syncTeacherHomeworkDate(force=false){ if(AUTH.role==="prof" && force &&
    /* Élève : passé = grisé (coché ou non) ; aujourd'hui / à venir = rouge s'il reste un devoir non fait, vert si tout est fait */
    let stuCls="";
    if(isStudentCal && studentHas){
-    if(isPast) stuCls="hw-past";
+    if(isPast) stuCls=studentTodoDates.has(dateISO) ? "hw-past hw-past-todo" : "hw-past";   /* passé : grisé ; encadré en rouge s'il reste un devoir non coché */
     else stuCls=studentTodoDates.has(dateISO) ? "hw-todo" : "hw-done";
    }
    cells.push(`
@@ -18149,7 +18195,7 @@ function handleHomeworkActionClick(btn){
   renderHomeworkView();
  };
  /* ══════ Devoirs à rendre : demande du professeur → fichiers des élèves (un dossier Drive par demande) ══════ */
- const WR={ reqs:[], subs:[], loading:false, loaded:false, seen:false, list:[], at:0, pick:{}, busy:{}, open:new Set(), dl:{} };
+ const WR={ reqs:[], subs:[], loading:false, loaded:false, seen:false, list:[], at:0, pick:{}, busy:{}, prog:{}, open:new Set(), dl:{}, pending:{}, edit:{}, seenBusy:{} };
  const WR_MAX_FILES=5, WR_MAX_FILE=8*1024*1024, WR_MAX_TOTAL=15*1024*1024;
  const wrFr=iso=>homeworkDateToFr(iso)||String(iso||"");
  const wrNm=s=>s?(((s.first||"")+" "+(s.last||"")).trim()):"";
@@ -18202,11 +18248,26 @@ function handleHomeworkActionClick(btn){
    const j=await api("workList");
    if(!j||!j.ok) throw new Error((j&&j.error)||"échec");
    WR.reqs=j.requests||[]; WR.subs=j.submissions||[]; WR.loaded=true;
-   if(!WR.seen){ WR.seen=true; const f=WR.reqs.slice().sort((a,b)=>String(b.dateISO).localeCompare(String(a.dateISO)))[0]; if(f) WR.open.add(f.id); }
+   WR.seen=true;   /* aucune ligne n'est dépliée automatiquement : seulement sur clic */
   }catch(err){ toast("Chargement impossible : "+((err&&err.message)||err)); }
   WR.loading=false; wrRenderProf();
  }
+ /* nombre de rendus pas encore « vus » (pastille du sous-onglet + notification de l'Accueil) */
+ function wrUnseenCount(){
+  if(AUTH.role!=="prof"||wrIsPreview()) return 0;
+  return WR.subs.filter(x=>!x.vu&&(x.files||[]).length).length;
+ }
+ function wrNotify(){
+  const n=wrUnseenCount(), d=document.getElementById("wrSubDot");
+  if(d){ d.textContent=n>99?"99+":String(n); d.hidden=!n; }
+  try{ if(window.renderHomeTimeline) window.renderHomeTimeline(); }catch(e){}
+ }
+ /* clic sur la notification de l'Accueil : ouvre le sous-onglet « Devoirs rendus » (déplie les devoirs qui ont du nouveau) */
+ function wrOpenRendus(){
+  wrSetSub("rendus");
+ }
  function wrRenderProf(){
+  wrNotify();
   const host=document.getElementById("wrProfList"); if(!host) return;
   if(WR.loading && !WR.loaded){ host.innerHTML='<div class="homework-empty">Chargement…</div>'; return; }
   const reqs=WR.reqs.slice().sort((a,b)=>String(b.dateISO).localeCompare(String(a.dateISO))||String(b.creeLe).localeCompare(String(a.creeLe)));
@@ -18217,14 +18278,16 @@ function handleHomeworkActionClick(btn){
    Object.keys(subBy).forEach(id=>{ if(!studs.some(s=>s.id===id)) studs.push({ id, name:subBy[id].eleveNom||id, last:subBy[id].eleveNom||id, cls:"" }); });
    studs.sort((a,b)=>a.last.localeCompare(b.last,"fr",{sensitivity:"base"}));
    const done=studs.filter(s=>subBy[s.id]).length, fl=wrFlags(r);
+   const nUnseen=Object.keys(subBy).filter(id=>!subBy[id].vu&&(subBy[id].files||[]).length).length;
+   const nFiles=Object.keys(subBy).filter(id=>(subBy[id].files||[]).length).length;
    const rows=studs.map(s=>{
-    const x=subBy[s.id], files=x?(x.files||[]):[];
-    return `<tr>
+    const x=subBy[s.id], files=x?(x.files||[]):[], seen=!!(x&&x.vu);
+    return `<tr class="${seen?"wr-seen":""}">
      <td><strong>${escHtml(s.name)}</strong></td>
      <td>${escHtml(s.cls)}</td>
-     <td>${x?escHtml("Envoyé le "+wrWhen(x.rendeLe)):'<span class="wr-no">Non envoyé</span>'}</td>
+     <td>${x?escHtml("Envoyé le "+wrWhen(x.rendeLe))+(seen?"":' <span class="wr-new">Nouveau</span>'):'<span class="wr-no">Non envoyé</span>'}</td>
      <td class="wr-files">${files.map(f=>escHtml(f.name)+' <small style="color:#94a3b8">'+hwFmtSize(f.size)+'</small>').join("<br>")}</td>
-     <td style="text-align:right">${x&&files.length?`<button type="button" class="btn" data-wr="dl" data-rid="${escHtml(r.id)}" data-sid="${escHtml(s.id)}">${HW_ICO_DL} ${files.length>1?"Télécharger (zip)":"Télécharger"}</button>`:""}</td>
+     <td style="text-align:right;white-space:nowrap"><div class="wr-btns">${x&&files.length?`<button type="button" class="btn" data-wr="dl" data-rid="${escHtml(r.id)}" data-sid="${escHtml(s.id)}">${HW_ICO_DL} ${files.length>1?"Télécharger (zip)":"Télécharger"}</button> <button type="button" class="btn wr-reset" data-wr="reset" data-rid="${escHtml(r.id)}" data-sid="${escHtml(s.id)}" title="Recommencer : supprime les fichiers rendus, l’élève doit déposer un nouveau fichier" aria-label="Recommencer le rendu"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>`:""}${x?` <button type="button" class="btn wr-vu ${seen?"on":""}" data-wr="vu" data-rid="${escHtml(r.id)}" data-sid="${escHtml(s.id)}" data-v="${seen?0:1}" title="${seen?"Marqué comme corrigé (cliquer pour annuler)":"Marquer comme corrigé"}">${seen?"✔ Vu":"Vu"}</button>`:""}</div></td>
     </tr>`;
    }).join("");
    return `<details class="wr-asg" data-id="${escHtml(r.id)}" ${WR.open.has(r.id)?"open":""}>
@@ -18234,7 +18297,9 @@ function handleHomeworkActionClick(btn){
      <span class="wr-subj">${escHtml(r.matiere)}</span>
      <span class="wr-title">${escHtml(r.titre||"")}</span>
      <span class="wr-count ${studs.length&&done===studs.length?"all":""}">${done} / ${studs.length} rendu${done>1?"s":""}</span>
+     ${nUnseen?`<span class="wr-dot" title="${nUnseen} à voir">${nUnseen}</span>`:""}
      <span class="wr-actions">
+      ${nFiles?`<button type="button" class="btn wr-dlall" data-wr="dlall" data-rid="${escHtml(r.id)}" title="Télécharger tous les rendus dans un zip (un dossier par élève)">${HW_ICO_DL} Tout télécharger</button>`:""}
       <button type="button" class="wr-ico wr-tg ${fl.edit?"on":"off"}" data-wr="tgedit" data-rid="${escHtml(r.id)}" aria-pressed="${fl.edit}" title="${fl.edit?"Modification des rendus par les élèves : activée (cliquer pour désactiver)":"Modification des rendus par les élèves : désactivée (cliquer pour activer)"}">${WR_ICO.pen}</button>
       <button type="button" class="wr-ico wr-tg ${fl.open?"on":"off"}" data-wr="tgopen" data-rid="${escHtml(r.id)}" aria-pressed="${fl.open}" title="${fl.open?"Dépôt de rendus : activé (cliquer pour clore les rendus)":"Rendus clos (cliquer pour réactiver le dépôt)"}">${WR_ICO.up}</button>
       <button type="button" class="wr-ico del" data-wr="del" data-rid="${escHtml(r.id)}" title="Supprimer cette demande et ses rendus" aria-label="Supprimer">${WR_ICO.trash}</button>
@@ -18257,6 +18322,112 @@ function handleHomeworkActionClick(btn){
    setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); },4000);
   }catch(err){ toast("Téléchargement impossible : "+((err&&err.message)||err)); }
   delete WR.dl[key]; btn.disabled=false; btn.innerHTML=lab;
+ }
+ /* ── « Vu » : le rendu est déclaré corrigé et sort de la pastille ── */
+ async function wrSeen(rid,sid,v){
+  if(AUTH.role!=="prof"||wrIsPreview()) return;
+  const key=rid+"|"+sid; if(WR.seenBusy[key]) return;
+  const x=WR.subs.find(y=>y.demandeId===rid&&y.eleveId===sid); if(!x) return;
+  const prev=x.vu||"";
+  WR.seenBusy[key]=1;
+  x.vu=v?new Date().toISOString():"";
+  wrRenderProf();
+  try{
+   const j=await api("workSeen",{ demandeId:rid, eleveId:sid, seen:!!v });
+   if(!j||!j.ok) throw new Error((j&&j.error)||"échec");
+   x.vu=j.vu||"";
+  }catch(err){ x.vu=prev; toast("Action impossible : "+((err&&err.message)||err)); }
+  delete WR.seenBusy[key];
+  wrRenderProf();
+ }
+ /* ── « Tout télécharger » : un zip avec un dossier par élève (assemblé dans le navigateur, sans compression) ── */
+ const WR_CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } return t; })();
+ function wrCrc32(u){ let c=0xFFFFFFFF; for(let i=0;i<u.length;i++) c=WR_CRC[(c^u[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+ function wrMakeZip(entries){
+  const enc=new TextEncoder(), parts=[], central=[], d=new Date();
+  const tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1), dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  let off=0, cdSize=0;
+  entries.forEach(e=>{
+   const nm=enc.encode(e.name), crc=wrCrc32(e.data), sz=e.data.length;
+   const lh=new DataView(new ArrayBuffer(30));
+   lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true); lh.setUint16(8,0,true); lh.setUint16(10,tm,true); lh.setUint16(12,dt,true);
+   lh.setUint32(14,crc,true); lh.setUint32(18,sz,true); lh.setUint32(22,sz,true); lh.setUint16(26,nm.length,true); lh.setUint16(28,0,true);
+   parts.push(lh.buffer,nm,e.data);
+   const ch=new DataView(new ArrayBuffer(46));
+   ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true); ch.setUint16(10,0,true); ch.setUint16(12,tm,true); ch.setUint16(14,dt,true);
+   ch.setUint32(16,crc,true); ch.setUint32(20,sz,true); ch.setUint32(24,sz,true); ch.setUint16(28,nm.length,true);
+   ch.setUint32(42,off,true);
+   central.push(ch.buffer,nm); cdSize+=46+nm.length;
+   off+=30+nm.length+sz;
+  });
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true); end.setUint16(8,entries.length,true); end.setUint16(10,entries.length,true); end.setUint32(12,cdSize,true); end.setUint32(16,off,true);
+  return new Blob(parts.concat(central,[end.buffer]),{type:"application/zip"});
+ }
+ async function wrDownloadAll(btn){
+  const rid=btn.dataset.rid, key="all|"+rid;
+  if(WR.dl[key]) return;
+  const r=WR.reqs.find(x=>x.id===rid); if(!r) return;
+  const subs=WR.subs.filter(x=>x.demandeId===rid&&(x.files||[]).length);
+  if(!subs.length){ toast("Aucun rendu à télécharger."); return; }
+  WR.dl[key]=1;
+  const lab=btn.innerHTML; btn.disabled=true;
+  const res=new Array(subs.length); let next=0, done=0, failed=0;
+  const show=()=>{ btn.textContent="Préparation "+done+" / "+subs.length+"…"; };
+  show();
+  const worker=async()=>{
+   while(true){
+    const i=next++; if(i>=subs.length) return;
+    let ok=false;
+    for(let essai=0;essai<2&&!ok;essai++){
+     try{
+      const j=await api("workDownload",{ demandeId:rid, eleveId:subs[i].eleveId, raw:true });
+      if(j&&j.ok&&Array.isArray(j.files)){ res[i]=j.files; ok=true; }
+     }catch(e){}
+    }
+    if(!ok) failed++;
+    done++; show();
+   }
+  };
+  try{
+   await Promise.all([worker(),worker()]);
+   const entries=[], used=new Set();
+   subs.forEach((s,i)=>{
+    if(!res[i]) return;
+    const folder=wrSafe(s.eleveNom||s.eleveId)||s.eleveId;
+    res[i].forEach(f=>{
+     const bin=atob(f.data), u=new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) u[k]=bin.charCodeAt(k);
+     let nm=folder+"/"+wrSafe(f.name), n=1;
+     while(used.has(nm.toLowerCase())){ n++; nm=folder+"/"+n+"_"+wrSafe(f.name); }
+     used.add(nm.toLowerCase());
+     entries.push({ name:nm, data:u });
+    });
+   });
+   if(!entries.length) throw new Error("fichiers introuvables");
+   const url=URL.createObjectURL(wrMakeZip(entries));
+   const a=document.createElement("a"); a.href=url; a.download=(wrSafe(r.dossierNom||(r.cibleNom+"_"+r.dateISO+"_"+r.matiere))||"devoirs")+".zip";
+   document.body.appendChild(a); a.click();
+   setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); },8000);
+   if(failed) toast(failed+" élève"+(failed>1?"s":"")+" non téléchargé"+(failed>1?"s":"")+" : réessaie.");
+  }catch(err){ toast("Téléchargement impossible : "+((err&&err.message)||err)); }
+  delete WR.dl[key]; btn.disabled=false; btn.innerHTML=lab;
+ }
+ /* ── « Recommencer » : supprime les fichiers rendus par l'élève ; il doit déposer un nouveau fichier ── */
+ async function wrReset(rid,sid){
+  if(AUTH.role!=="prof"||wrIsPreview()) return;
+  const x=WR.subs.find(y=>y.demandeId===rid&&y.eleveId===sid); if(!x) return;
+  const r=WR.reqs.find(y=>y.id===rid), key=rid+"|"+sid; if(WR.seenBusy[key]) return;
+  const clos=!!(r&&wrFlags(r).open===false);
+  if(!confirm("Recommencer le rendu de "+(x.eleveNom||"cet élève")+" ?\n\nSes fichiers déjà rendus seront supprimés et il devra déposer un nouveau fichier."+(clos?"\n\nAttention : le dépôt de rendus est clos pour ce devoir, pense à le réactiver pour qu’il puisse renvoyer.":""))) return;
+  WR.seenBusy[key]=1;
+  try{
+   const j=await api("workReset",{ demandeId:rid, eleveId:sid });
+   if(!j||!j.ok) throw new Error((j&&j.error)||"échec");
+   WR.subs=WR.subs.filter(y=>!(y.demandeId===rid&&y.eleveId===sid));
+   toast("Rendu supprimé : l’élève doit déposer un nouveau fichier.");
+  }catch(err){ toast("Action impossible : "+((err&&err.message)||err)); }
+  delete WR.seenBusy[key];
+  wrRenderProf();
  }
  async function wrDelete(rid){
   const r=WR.reqs.find(x=>x.id===rid); if(!r) return;
@@ -18398,31 +18569,77 @@ function handleHomeworkActionClick(btn){
   if(s&&s.classId===cibleId) return true;
   try{ const g=grpById(cibleId); return !!(g&&(g.memberIds||[]).includes(sid)); }catch(e){ return false; }
  }
+ /* état affiché du rendu : l'envoi en cours (« pending ») prime sur les données du serveur, pour que la carte reste verte tout de suite */
+ function wrEff(r){ const p=WR.pending[r.id]; if(p) return p.none?null:p; return r.rendu||null; }
+ function wrKept(r){
+  const ed=WR.edit[r.id]; if(!ed||!r.rendu) return [];
+  return (r.rendu.files||[]).filter(f=>ed.keep.has(f.k));
+ }
  function wrCardHtml(r,inSlot){
-   const picks=WR.pick[r.id]||[], busy=WR.busy[r.id], fl=wrFlags(r);
-   return `<article class="wr-card ${r.rendu?"done":""}" data-rid="${escHtml(r.id)}">
+  const rid=escHtml(r.id), picks=WR.pick[r.id]||[], busy=!!WR.busy[r.id], fl=wrFlags(r), rendu=wrEff(r);
+  const editing=!!(WR.edit[r.id]&&r.rendu&&!busy);
+  const sent=!!rendu;
+  const prog=WR.prog[r.id]?`<div class="wr-prog" data-prog="${rid}"><div class="wr-prog-track"><div class="wr-prog-bar ${WR.prog[r.id].wait?"wait":""}" style="width:${WR.prog[r.id].pct}%"></div></div><div class="wr-prog-txt">${escHtml(WR.prog[r.id].txt)}</div></div>`:"";
+  const pickHtml=picks.map((f,i)=>`<div class="wr-pick"><span>${escHtml(f.name)} · ${hwFmtSize(f.size)}</span><button type="button" data-wr="unpick" data-rid="${rid}" data-i="${i}" aria-label="Retirer">×</button></div>`).join("");
+  const drop=(label)=>`<label class="wr-drop" data-wr-drop="${rid}">
+     <input type="file" multiple class="wr-file" data-rid="${rid}">
+     <span>${label}Glisse tes fichiers ici ou <u>choisis-les</u></span><br><small>${WR_MAX_FILES+" fichiers maximum · 8 Mo par fichier"}</small>
+    </label>`;
+  let body="";
+  if(!sent){
+   /* pas encore envoyé */
+   body = fl.open
+    ? drop("")+pickHtml+(picks.length?`<button type="button" class="btn btn-primary wr-send" data-wr="send" data-rid="${rid}">Envoyer le devoir</button>`:"")
+    : `<div class="wr-closed">Les rendus sont clos.</div>`;
+  }else if(!editing){
+   /* envoyé : carte verte, liste des fichiers, « Modifier les fichiers » si le professeur l'autorise */
+   const files=rendu.files||[];
+   body=`<ul class="wr-flist">${files.map(f=>`<li><span class="wr-fn">${escHtml(f.name)}</span><small>${hwFmtSize(f.size)}</small></li>`).join("")}</ul>
+    <div class="wr-sent">Envoyé le ${escHtml(wrWhen(rendu.rendeLe))}</div>${prog}
+    ${fl.edit?`<button type="button" class="btn wr-edit" data-wr="edit" data-rid="${rid}" ${busy?"disabled":""}>Modifier les fichiers</button>`:`<div class="wr-closed">La modification de ton rendu est désactivée.</div>`}`;
+  }else{
+   /* modification : retirer des fichiers déjà envoyés, en ajouter, puis valider */
+   const ed=WR.edit[r.id], files=r.rendu.files||[], kept=wrKept(r);
+   const full=kept.length+picks.length>=WR_MAX_FILES;
+   const changed=picks.length>0||kept.length!==files.length;
+   body=`<ul class="wr-flist">${files.map(f=>{ const on=ed.keep.has(f.k); return `<li class="${on?"":"rm"}"><span class="wr-fn">${escHtml(f.name)}</span><small>${hwFmtSize(f.size)}</small><button type="button" data-wr="togkeep" data-rid="${rid}" data-k="${escHtml(f.k||"")}" title="${on?"Retirer ce fichier":"Garder ce fichier"}" aria-label="${on?"Retirer":"Garder"}">${on?"×":"↺"}</button></li>`; }).join("")}</ul>
+    ${full?`<div class="wr-closed">Maximum ${WR_MAX_FILES} fichiers : retire un fichier pour en ajouter.</div>`:drop("Ajouter des fichiers : ")}${pickHtml}
+    <div class="wr-btnrow"><button type="button" class="btn" data-wr="editcancel" data-rid="${rid}">Annuler</button><button type="button" class="btn btn-primary wr-send" data-wr="send" data-rid="${rid}" ${changed?"":"disabled"}>Valider les modifications</button></div>`;
+  }
+  return `<article class="wr-card ${sent?"done":""}" data-rid="${rid}">
     <div class="wr-top">
-     <div><strong>${inSlot?(r.titre?escHtml(r.titre):"Devoir à rendre"):escHtml(r.matiere)+(r.titre?" — "+escHtml(r.titre):"")}</strong><div class="wr-meta">${inSlot&&!r.titre?"":""}À rendre pour le ${escHtml(wrFr(r.dateISO))}</div></div>
-     <span class="wr-badge">${r.rendu?"✔ Envoyé":"À rendre"}</span>
+     <div><strong>${inSlot?(r.titre?escHtml(r.titre):"Devoir à rendre"):escHtml(r.matiere)+(r.titre?" — "+escHtml(r.titre):"")}</strong><div class="wr-meta">À rendre pour le ${escHtml(wrFr(r.dateISO))}</div></div>
+     <span class="wr-badge">${sent?(editing?"✎ Modification":"✔ Envoyé"):"À rendre"}</span>
     </div>
     ${r.consigne?`<p class="wr-instr">${escHtml(r.consigne)}</p>`:""}
-    ${r.rendu?`<div class="wr-sent">✔ Envoyé le ${escHtml(wrWhen(r.rendu.rendeLe))} : ${(r.rendu.files||[]).map(f=>escHtml(f.name)).join(", ")}</div>`:""}
-    ${ (r.rendu ? fl.edit : fl.open)
-      ? `<label class="wr-drop" data-wr-drop="${escHtml(r.id)}">
-     <input type="file" multiple class="wr-file" data-rid="${escHtml(r.id)}">
-     <span>${r.rendu?"Remplacer mon envoi : ":""}Glisse tes fichiers ici ou <u>choisis-les</u></span><br><small>${WR_MAX_FILES+" fichiers maximum · 8 Mo par fichier"}</small>
-    </label>`
-      : `<div class="wr-closed">${r.rendu?"La modification de ton rendu est désactivée.":"Les rendus sont clos."}</div>` }
-    ${picks.map((f,i)=>`<div class="wr-pick"><span>${escHtml(f.name)} · ${hwFmtSize(f.size)}</span><button type="button" data-wr="unpick" data-rid="${escHtml(r.id)}" data-i="${i}" aria-label="Retirer">×</button></div>`).join("")}
-    ${picks.length||busy?`<button type="button" class="btn btn-primary wr-send" data-wr="send" data-rid="${escHtml(r.id)}" ${busy?"disabled":""}>${busy?"Envoi "+escHtml(busy)+"…":(r.rendu?"Remplacer l’envoi":"Envoyer le devoir")}</button>`:""}
+    ${!sent?prog:""}
+    ${body}
    </article>`;
  }
- /* l'élève peut-il déposer (premier rendu) ou remplacer son rendu ? selon les réglages du professeur */
+ /* confirmation avant tout envoi : liste des fichiers, l'élève valide ou annule */
+ function wrConfirm(o){
+  return new Promise(res=>{
+   const ov=document.createElement("div"); ov.className="wr-ov";
+   ov.innerHTML=`<div class="wr-modal" role="dialog" aria-modal="true" aria-label="${escHtml(o.title)}">
+    <h3>${escHtml(o.title)}</h3>
+    <p class="wr-cf-intro">${escHtml(o.intro)}</p>
+    ${o.files.length?`<ul class="wr-cf-list">${o.files.map(f=>`<li><span class="wr-fn">${escHtml(f.name)}</span>${f.isNew?'<em class="wr-cf-new">nouveau</em>':""}<small>${hwFmtSize(f.size)}</small></li>`).join("")}</ul>`:""}
+    <div class="wr-btns"><button type="button" class="btn" data-x="no">Annuler</button><button type="button" class="btn btn-primary" data-x="ok">${escHtml(o.ok)}</button></div>
+   </div>`;
+   const fin=v=>{ document.removeEventListener("keydown",key,true); ov.remove(); res(v); };
+   const key=e=>{ if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); fin(false); } };
+   ov.addEventListener("click",e=>{ if(e.target===ov) return fin(false); const b=e.target.closest&&e.target.closest("[data-x]"); if(b) fin(b.dataset.x==="ok"); });
+   document.addEventListener("keydown",key,true);
+   document.body.appendChild(ov);
+   try{ ov.querySelector('[data-x="ok"]').focus(); }catch(e){}
+  });
+ }
+ /* l'élève peut-il déposer (premier rendu) ou modifier son rendu ? selon les réglages du professeur */
  function wrCanSend(rid){
   const r=WR.list.find(x=>x.id===rid); if(!r) return false;
-  const fl=wrFlags(r);
-  if(r.rendu && !fl.edit){ toast("La modification des rendus est désactivée."); return false; }
-  if(!r.rendu && !fl.open){ toast("Les rendus sont clos."); return false; }
+  const fl=wrFlags(r), has=!!wrEff(r);
+  if(has && !fl.edit){ toast("La modification des rendus est désactivée."); return false; }
+  if(!has && !fl.open){ toast("Les rendus sont clos."); return false; }
   return true;
  }
  function wrSlotHtml(hid){ const r=WR.list.find(x=>x.devoirId===hid); return r?wrCardHtml(r,true):""; }
@@ -18434,31 +18651,141 @@ function handleHomeworkActionClick(btn){
   box.innerHTML=orph.map(wrCardHtml).join("");
  }
  function wrAddPicks(rid,files){
+  if(WR.busy[rid]) return;
   if(!wrCanSend(rid)) return;
+  const r=WR.list.find(x=>x.id===rid); if(!r) return;
+  const kept=wrKept(r);
   const cur=(WR.pick[rid]||[]).slice();
+  const sizeOf=()=>kept.reduce((s,x)=>s+(Number(x.size)||0),0)+cur.reduce((s,x)=>s+x.size,0);
   for(const f of files){
-   if(cur.length>=WR_MAX_FILES){ toast("Maximum "+WR_MAX_FILES+" fichiers."); break; }
+   if(cur.length+kept.length>=WR_MAX_FILES){ toast("Maximum "+WR_MAX_FILES+" fichiers."); break; }
    if(f.size>WR_MAX_FILE){ toast("« "+f.name+" » dépasse 8 Mo."); continue; }
-   if(cur.reduce((s,x)=>s+x.size,0)+f.size>WR_MAX_TOTAL){ toast("Total limité à 15 Mo."); break; }
+   if(sizeOf()+f.size>WR_MAX_TOTAL){ toast("Total limité à 15 Mo."); break; }
    if(!f.size){ toast("« "+f.name+" » est vide."); continue; }
    cur.push(f);
   }
   WR.pick[rid]=cur; wrRenderStudent();
  }
+ function wrSetProgress(rid,pct,txt,wait){
+  WR.prog[rid]={ pct:pct, txt:txt, wait:!!wait };
+  document.querySelectorAll(".wr-prog").forEach(el=>{
+   if(el.dataset.prog!==rid) return;
+   const bar=el.querySelector(".wr-prog-bar"), t=el.querySelector(".wr-prog-txt");
+   if(bar){ bar.style.width=pct+"%"; bar.classList.toggle("wait",!!wait); }
+   if(t) t.textContent=txt;
+  });
+ }
+ /* Photos : réduites avant l'envoi (une photo de téléphone de 5 Mo passe à ~400 Ko : envoi bien plus rapide) */
+ function wrPrepare(f){
+  return new Promise(res=>{
+   const keep={ blob:f, name:f.name };
+   const t=String(f.type||"").toLowerCase();
+   if(!/^image\/(jpeg|png|webp)$/.test(t) || f.size<500*1024) return res(keep);
+   const url=URL.createObjectURL(f), im=new Image();
+   im.onload=()=>{
+    try{
+     const M=2200; let w=im.naturalWidth, h=im.naturalHeight; const r=Math.min(1,M/Math.max(w,h));
+     w=Math.max(1,Math.round(w*r)); h=Math.max(1,Math.round(h*r));
+     const c=document.createElement("canvas"); c.width=w; c.height=h;
+     const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,w,h); x.drawImage(im,0,0,w,h);
+     URL.revokeObjectURL(url);
+     c.toBlob(b=>{ if(b && b.size<f.size*0.9) res({ blob:b, name:String(f.name||"photo").replace(/\.[^.]+$/,"")+".jpg" }); else res(keep); },"image/jpeg",0.85);
+    }catch(e){ URL.revokeObjectURL(url); res(keep); }
+   };
+   im.onerror=()=>{ URL.revokeObjectURL(url); res(keep); };
+   im.src=url;
+  });
+ }
+ /* après un envoi réussi : on recharge l'état du serveur, puis on retire l'affichage provisoire */
+ async function wrRefreshAfter(rid,t0){
+  for(let i=0;i<4;i++){
+   WR.loading=false; await wrLoadStudent();
+   if(WR.at>=t0) break;
+   await cloudSleep(1500);
+  }
+  delete WR.pending[rid]; wrRenderStudent();
+ }
  async function wrSend(rid){
-  if(!wrCanSend(rid)){ delete WR.pick[rid]; wrRenderStudent(); return; }
-  const files=WR.pick[rid]||[]; if(!files.length||WR.busy[rid]) return;
+  if(!wrCanSend(rid)){ delete WR.pick[rid]; delete WR.edit[rid]; wrRenderStudent(); return; }
+  const r=WR.list.find(x=>x.id===rid); if(!r||WR.busy[rid]) return;
+  const ed=WR.edit[rid]||null, files=WR.pick[rid]||[];
+  const kept=ed?wrKept(r):[];
+  if(!ed&&!files.length) return;
+  if(ed&&!files.length&&kept.length===((r.rendu&&r.rendu.files)||[]).length){ delete WR.edit[rid]; wrRenderStudent(); return; }
+  const list=kept.map(f=>({ name:f.name, size:f.size })).concat(files.map(f=>({ name:f.name, size:f.size, isNew:!!ed })));
+  /* 1) message de confirmation avec la liste des fichiers */
+  const ok=await wrConfirm(list.length
+   ? { title:ed?"Valider les modifications ?":"Envoyer le devoir ?",
+       intro:ed?"Voici les fichiers qui seront dans ton rendu :":"Tu vas envoyer "+(list.length>1?"ces "+list.length+" fichiers":"ce fichier")+" à ton professeur :",
+       files:list, ok:ed?"Valider":"Envoyer" }
+   : { title:"Retirer ton envoi ?", intro:"Tu as retiré tous tes fichiers : ton devoir repassera « à rendre ».", files:[], ok:"Retirer l’envoi" });
+  if(!ok) return;
+  /* 2) la carte devient verte tout de suite (« Envoyé »), l'envoi se fait en arrière-plan */
+  WR.pending[rid]=list.length?{ rendeLe:new Date().toISOString(), files:list.map(f=>({ name:f.name, size:f.size })) }:{ none:true };
+  WR.busy[rid]=list.length?(files.length>1?files.length+" fichiers":"1 fichier"):"…";
+  WR.prog[rid]={ pct:0, txt:"Préparation…", wait:false };
+  wrRenderStudent();
+  let sentOk=false;
   try{
+   /* préparation des nouveaux fichiers (réduction des photos + lecture) : 0 à 8 % */
+   const out=[]; let total=kept.reduce((s,x)=>s+(Number(x.size)||0),0);
    for(let i=0;i<files.length;i++){
-    WR.busy[rid]=(i+1)+"/"+files.length; wrRenderStudent();
-    const data=await hwReadB64(files[i]);
-    const j=await api("workUpload",Object.assign({ demandeId:rid, name:files[i].name.slice(0,120), mime:files[i].type||"", data, first:i===0 }, wrIsPreview()?{ eleveId:AUTH.studentId }:{}));
-    if(!j||!j.ok) throw new Error((j&&j.error)||"échec de l’envoi");
+    wrSetProgress(rid,Math.round(i/files.length*8),"Préparation de « "+files[i].name.slice(0,30)+" »…",false);
+    const p=await wrPrepare(files[i]);
+    total+=p.blob.size;
+    out.push({ name:p.name.slice(0,120), mime:p.blob.type||files[i].type||"", data:await hwReadB64(p.blob) });
    }
-   delete WR.pick[rid]; toast("Devoir envoyé ✔");
-  }catch(err){ toast("Envoi interrompu : "+((err&&err.message)||err)); }
-  delete WR.busy[rid];
-  WR.loading=false; await wrLoadStudent();
+   if(total>WR_MAX_TOTAL) throw new Error("total des fichiers trop volumineux (15 Mo maximum)");
+   /* envoi par morceaux (progression réelle, un morceau raté est renvoyé seul) : 8 à 95 % */
+   const CH=90000, tasks=[]; let totalCh=0, doneCh=0;
+   const manifest=out.map(f=>{
+    const uid=Math.random().toString(36).slice(2,10)+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    const n=Math.max(1,Math.ceil(f.data.length/CH));
+    for(let i=0;i<n;i++) tasks.push({ uid, i, d:f.data.slice(i*CH,(i+1)*CH) });
+    totalCh+=f.data.length;
+    return { name:f.name, mime:f.mime, uid, n };
+   });
+   if(tasks.length){
+    wrSetProgress(rid,8,"Envoi… 0 %",false);
+    let next=0, failed=null;
+    const worker=async()=>{
+     while(!failed){
+      const k=next++; if(k>=tasks.length) return;
+      const t=tasks[k]; let done=false, last=null;
+      for(let essai=0;essai<3&&!done;essai++){
+       try{
+        const rr=await api("workChunk",Object.assign({ uid:t.uid, i:t.i, d:t.d }, wrIsPreview()?{ eleveId:AUTH.studentId }:{}));
+        if(rr&&rr.ok) done=true; else{ last=new Error((rr&&rr.error)||"échec de l’envoi"); if(rr&&rr.error&&rr.error!=="busy") break; }
+       }catch(e){ last=e; }
+       if(!done){
+        wrSetProgress(rid,8+Math.round(doneCh/totalCh*87),"Envoi… "+Math.round(doneCh/totalCh*100)+" % — nouvel essai ("+(essai+1)+"/3) : "+String((last&&last.message)||last).slice(0,70),false);
+        console.warn("workChunk",t.i,last);
+        await cloudSleep(600*(essai+1));
+       }
+      }
+      if(!done){ failed=last||new Error("échec de l’envoi"); return; }
+      doneCh+=t.d.length;
+      wrSetProgress(rid,8+Math.round(doneCh/totalCh*87),"Envoi… "+Math.round(doneCh/totalCh*100)+" %",false);
+     }
+    };
+    await Promise.all([worker(),worker(),worker(),worker()]);
+    if(failed) throw failed;
+   }
+   wrSetProgress(rid,96,"Enregistrement sur le serveur…",true);
+   const body=Object.assign({ demandeId:rid, files:manifest }, ed?{ keep:[...ed.keep] }:{}, wrIsPreview()?{ eleveId:AUTH.studentId }:{});
+   const j=await api("workUpload",body);
+   if(!j||!j.ok) throw new Error((j&&j.error)||"échec de l’envoi");
+   wrSetProgress(rid,100,"Envoi terminé ✔",false);
+   await cloudSleep(450);
+   sentOk=true;
+   toast(list.length?(ed?"Modifications enregistrées ✔":"Devoir envoyé ✔"):"Envoi retiré.");
+  }catch(err){
+   delete WR.pending[rid];   /* échec : la carte revient à son état précédent (les fichiers choisis sont conservés pour réessayer) */
+   toast("Envoi interrompu : "+((err&&err.message)||err));
+  }
+  delete WR.busy[rid]; delete WR.prog[rid];
+  if(sentOk){ delete WR.pick[rid]; delete WR.edit[rid]; wrRenderStudent(); await wrRefreshAfter(rid,Date.now()); }
+  else wrRenderStudent();
  }
 
  function wrCardBadge(hid){
@@ -18479,7 +18806,7 @@ function handleHomeworkActionClick(btn){
    if(!WR.loading && Date.now()-WR.at>30000) wrLoadStudent();
   }else if(AUTH.role==="prof" && !WR.loaded && !WR.loading && !WR.tried && !wrIsPreview()){
    WR.tried=true;
-   api("workList").then(j=>{ if(j&&j.ok){ WR.reqs=j.requests||[]; WR.subs=j.submissions||[]; WR.loaded=true; renderHomeworkView(); } }).catch(()=>{});
+   api("workList").then(j=>{ if(j&&j.ok){ WR.reqs=j.requests||[]; WR.subs=j.submissions||[]; WR.loaded=true; renderHomeworkView(); wrNotify(); } }).catch(()=>{});
   }
  }
 
@@ -18492,10 +18819,32 @@ function handleHomeworkActionClick(btn){
   if(k==="goto"){ WR.open.add(w.dataset.rid); wrSetSub("rendus"); }
   else if(k==="refresh"){ WR.loaded=false; wrLoadProf(); }
   else if(k==="dl"){ e.preventDefault(); wrDownload(w); }
+  else if(k==="reset"){ e.preventDefault(); wrReset(w.dataset.rid,w.dataset.sid); }
   else if(k==="del"){ e.preventDefault(); wrDelete(w.dataset.rid); }
   else if(k==="tgedit"){ e.preventDefault(); wrToggleFlag(w.dataset.rid,"wrEdit"); }
   else if(k==="tgopen"){ e.preventDefault(); wrToggleFlag(w.dataset.rid,"wrOpen"); }
   else if(k==="send"){ wrSend(w.dataset.rid); }
+  else if(k==="vu"){ e.preventDefault(); wrSeen(w.dataset.rid,w.dataset.sid,w.dataset.v==="1"); }
+  else if(k==="dlall"){ e.preventDefault(); wrDownloadAll(w); }
+  else if(k==="edit"){
+   const r=WR.list.find(x=>x.id===w.dataset.rid); if(!r||!r.rendu||WR.busy[r.id]) return;
+   if(!wrFlags(r).edit){ toast("La modification des rendus est désactivée."); return; }
+   WR.edit[r.id]={ keep:new Set((r.rendu.files||[]).map(f=>f.k)) }; delete WR.pick[r.id]; wrRenderStudent();
+  }
+  else if(k==="editcancel"){ delete WR.edit[w.dataset.rid]; delete WR.pick[w.dataset.rid]; wrRenderStudent(); }
+  else if(k==="togkeep"){
+   const ed=WR.edit[w.dataset.rid], r=WR.list.find(x=>x.id===w.dataset.rid); if(!ed||!r) return;
+   const kk=w.dataset.k;
+   if(ed.keep.has(kk)) ed.keep.delete(kk);
+   else{
+    const kept=wrKept(r), sz=kept.reduce((a,f)=>a+(Number(f.size)||0),0)+(WR.pick[r.id]||[]).reduce((a,f)=>a+f.size,0);
+    const f=(r.rendu.files||[]).find(x=>x.k===kk);
+    if(kept.length+(WR.pick[r.id]||[]).length>=WR_MAX_FILES){ toast("Maximum "+WR_MAX_FILES+" fichiers."); return; }
+    if(f&&sz+(Number(f.size)||0)>WR_MAX_TOTAL){ toast("Total limité à 15 Mo."); return; }
+    ed.keep.add(kk);
+   }
+   wrRenderStudent();
+  }
   else if(k==="unpick"){ const a=(WR.pick[w.dataset.rid]||[]).slice(); a.splice(Number(w.dataset.i),1); WR.pick[w.dataset.rid]=a; wrRenderStudent(); }
  });
  document.addEventListener("change",e=>{
@@ -18512,6 +18861,28 @@ function handleHomeworkActionClick(btn){
   const d=e.target; if(!d||!d.classList||!d.classList.contains("wr-asg")) return;
   if(d.open) WR.open.add(d.dataset.id); else WR.open.delete(d.dataset.id);
  },true);
+ /* ── Exposé à l'Accueil (notification « Nouveau devoir déposé ») + rafraîchissement discret des rendus pour le professeur ── */
+ window.wrUnseenCount=wrUnseenCount;
+ window.wrOpenRendus=wrOpenRendus;
+ let wrPollFirst=true;
+ async function wrQuickRefresh(){
+  if(AUTH.role!=="prof"||wrIsPreview()||WR.loading||Object.keys(WR.seenBusy).length) return;
+  const j=await api("workList");
+  if(!j||!j.ok||Object.keys(WR.seenBusy).length) return;
+  const sig=JSON.stringify([j.requests||[],j.submissions||[]]), old=WR._sig;
+  WR.reqs=j.requests||[]; WR.subs=j.submissions||[]; WR.loaded=true; WR._sig=sig;
+  if(sig!==old){
+   const pane=document.getElementById("hwRendusPane");
+   if(pane&&!pane.hidden&&WR.sub==="rendus") wrRenderProf(); else wrNotify();
+  }
+ }
+ (function wrPoll(){
+  const calme=(typeof CLOUD_LAST_ACTIVITY!=="undefined"&&Date.now()-CLOUD_LAST_ACTIVITY>180000)?3:1;
+  setTimeout(async()=>{
+   try{ if(AUTH.role){ wrPollFirst=false; if(AUTH.role==="prof"&&document.visibilityState==="visible") await wrQuickRefresh(); } }catch(e){}
+   wrPoll();
+  }, wrPollFirst?4000:Math.round(45000*calme*(0.8+Math.random()*0.4)));
+ })();
 })();
 
 /* Mini bannière des notes spéciales : clic droit (ordinateur) ou appui long (mobile) sur une case de note de la fenêtre de correction */
@@ -19175,7 +19546,7 @@ const cmpStu=(a,b)=>String(a.last).localeCompare(String(b.last),"fr",{sensitivit
 const dLong=d=>new Date(d+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 const dShort=d=>new Date(d+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
 const nowHM=()=>{const n=new Date();return p2(n.getHours())+":"+p2(n.getMinutes());};
-const SAN={J:{n:"Colle jaune",c:"#eab308"},V:{n:"Colle verte",c:"#16a34a"},R:{n:"Colle rouge",c:"#dc2626"}};
+const SAN={J:{n:"Colle jaune",c:"#eab308"},V:{n:"Colle verte",c:"#16a34a"},R:{n:"Colle rouge",c:"#dc2626"},A:{n:"Avertissement",c:"#dc2626"}};   /* A = simple remarque : ni travail ni retenue */
 const minToHM=m=>p2(Math.floor(m/60)%24)+":"+p2(m%60);
 
 const AV_IMG={M:"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAFNARgDASIAAhEBAxEB/8QAHQAAAgICAwEAAAAAAAAAAAAAAAECAwUIBAYHCf/EAEkQAAEDAgIFBwgHBgUDBQAAAAEAAgMEEQUGBxIhMUEIE1FhcYGRFiIyQlJWlNIVI2KSoaLRFDNTcrHBJCU2guEJF5U0Q2Oy8P/EABUBAQEAAAAAAAAAAAAAAAAAAAAB/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8A3JTQl3IBNCECTSTQJHFCaASTQgSaEIEmhCBJqEskcMbpJpGRsaLlzjYDvXVca0k5EwhrxV5swXnWf+y2vh1yeixcAO+yDtqS8VxblCYTDMW4Rletxhg9alxShcT2NbM5x8Fi6TlVZIZW/seOZfzJg8o2O52ma8N7QHa34IPfkLquSNI2SM6tHk3mOirZrXNPr6kw7Y3Wd+C7WgEJJoBCEIEmEkIBCE0CR2JoQJNJCAQhNAISQgaSaSATQkgEJoQJNCSATQkgaELXPlA8pKhyu+py3kUwYljbCY561w16ekduIH8R46PRHG+5B7LpCz9lTIOFfSOZ8Who2uB5qEedNMehjBtd/QcSFqzpI5WWYMSdJSZIwyLBqbaG1dW0TVDh0hvoM/MtecwY1i+YcWmxbHcTqsSr5zeSeoeXOPUOgdAFgFwgzqQZ3MedM0ZjmdNmDH8UxVxN7VFS4sHY3cO4LDiq4CMDsVeqFKOEv3DZ0lBNs7OLLK10gmYG84XAbgTe36KLKVnrEnsVrKWAEGzu5yCiJ89NUMngmlhljcHRyRvLXMPSCNoK2d5PnKTqqOeny3pHrTUUj7Mp8Xk/eRHgJrek37e8cbjaNbJYWOb9W836Hce9cGSMteWOBHag+rUUkc0TJYntkje0Oa5puHA7iDxCmtHtD/KQxLImjx+W63Cn41U00lsMkkn1GRREbWPO0kNPogcDa4sFCp5Vek6WqL4afAII77Im0b3DsuX3QbyJLUvJnK3r2TMizjlinlhJAdUYY8te3r5t5IP3gtksg53yxnrCBimWMVhrYRYSsHmywu9l7Dtae3fwug7EmkhAJoQgEkIQCaEIEmkhA0IQgSaSEDSQhAIQhAJoQgFi80ZhwXK+CzYzmDEqfDqCAXfNM6w7AN5J4AXJUsyDHHYNO3LrsPZiZFoXV4eYWnpcGbT2BaEco+HNcGbHU+dtIWG5kxaM/wDoqASc1Rg8LFoZGeoXd09KDtOnnlI4xm/n8CyY6owbAjdklTfVqatvaP3bD0DaeJ4LX1oubBS1ApDZuQNrQ3bxTvfckAXGwBJXJjibE0PlIB4BAoIb+c8bOATmmYwarRrHq3BQllL9g2NVbWuc7VaCT0BAnzSHe63Yqy4niuS+mEVufksTuY3af+Em0znn6uF9ulxQUte9vovcO9W8+JG6koF+DhwU3UU4HofiFxpGOYbOBB60CJ1XEFWRuF7qh21vWENOxBe52t0rMZKzXj+TsehxvLeIS0NdF6zdrZG8WPbuc09BWDa5XQTSQyNlhe5kjTdrmmxBQfQ3QFpcwrShl4u1Y6LHaRo/b6EOvbgJI77Sw+IOw8CfTV8+NCmdsIw/OmHV2NvbgmKQygU+O0jNRjmnY6KshFmyROGwvaA9u8k22fQOnljnp45onxyRyNDmvY7Wa4EXBB4jrQWIQkgaSEIGhCSATQhAkJoQGxCEIBJCEDQkhAJ3QuvaSM0UuTMjYvmesbrx4fTOlbHe3OP3MZ/ucWjvQeO8rHTRLk6j8kcq1TWZgqo9apqGG5oonDZbokdw6Bt4haTyySTSulle6SR7i573G7nE7yTxK5eYMXxDH8crcaxSZ09dXTOnnkPrOcb+A3AcAAuG0XQRTGw7rqbmubsc0juUUE2zPaLNDW9gUbuJuSSpRwySeixxXLgo7bZTfqCDj08D5nbBZvElc1kYjHNwCx9Z5Vtg1thYAKUIBbrDdw61BCOCOM3tdx3uO0lU1tfHT+Y0a8nRfYO1LFKzmWc3GfrXfl61hAC5195Ko5MuIVUp2yao6GiyiamVwDZDrjr3hREY4lJzB0oG61rjcoNHSVJu4hWMjLjYBAR8zue1/cVdzIc0ugfrdLTvTbSvI2WPUdhVTmOY7i1wQQJPeto+Rhpblpa2LRvmGqL6Wcn6Hmkd+6fvMF/ZO0t6DccRbV97tfafS4npUqSoqKSqhqqaZ8NRDI2SKRhs5j2m4I6wQEH1b4JLqGhnOMefNG2D5lGqJ6iHUqmD1J2HVkHZrAkdRC7ggXBCaSBoQhAJIQgChCEDSTS4oGkjihA0ghCAXgfLLbjGN4FlrImBBpqsaxB80us7VYyGBms57zwY0uDifsr31eLcrqrpcA0W4nj7WO+lKmn+haaS+2OOoe10tustj29iDRDERSRV88VDO6op2PLYpnN1ecaNmvbhffbhdcfXPeodgsFNjHHcEHIp6t7NjrOb0FcxlZTne0tPYsYY3BIFzTuBHWgyxrIR6xPcourdY6sMTnuO5cGOphZ6dK13Y8hXDFBGLQ0rGd6DmxQSSHWqCOpg3d6qrq9kIMcRD5N2zcFwJq2pnBBfYHg3YqY4+J4b1BE6znFzyS5x2k8VdDF0eKTG3N/BckDdGzeeKo4xsXEDcOKhNdrQeJ3LKVuGyUuDxVr22jmlMcRI2v1QC8jqF2jtPUtm+Sxo/wAN/wC3smOZgwijrZcWn52nbVU7XmOFlw0t1hs1jrHZw1UGpjH2FztHDrUudk4PcOw2W+Vbof0Z1ks0suTcMEkxLnOY0tsTxABsPBa3aetDeI5Lkkx3CYmVeXiQHuiYQ+lJ3c4LnZw1hYdIHEPJqaskYQJSXt/ELnzRsqIgWkE2u1yxBbfa1cikqTD5jrlv9EEHAtcQdhG9IW6QO1cuoY2Yc7EQTxA4rhuuQQEG4HIOxWqgpc1ZPrg6OWiqIqtkTvU1wWvt1HUYeu91tAtd+Rxh1JiuXaHOsbw3EoMOfgOIt4zczKx8Eh6xEQzrAb0LYhAJITQCSEIBNCEAhCEAkhCATS4oQCEIQPctdOXs+UaMMGYD9W7GWl/aIZLf3WxS8k5V+T6rOeioUFE0mpp8TpZm2G0NMnNPPc2QnuQfP2NnrHdwUnyADZvWRzjDT0WacXoaVupBT108MbRwa2RzQPALDC996CwuJNyUHaE2NYfSdZciOnY7a06w6kHF1QUxGOhc2OLWeI4oy952BrRc+AXesoaIs75lLZYcKdh9Idpqa+8LQOkNPnHuCDz2KF7nBjWkucbAAXJPQBxKymYMKdgbmYdWtLMSID6iC+2mBFwx/wD8h3lvqiwO24HoWKYllLRpHJQZUqWZhzbYslxdzQYMPO48w3aDJ9rbbp4Ly2V000z5pnuke9xc+R7rlzibkkneSUEYwSQGi7l3LRzkmvzdixpKeRtNRwMM2IV8g+rpIRtc9x7AbDj4rO6M9E2M5niGI198DwJg158Rq26gLBvLA61+02aOleiTYRV5wwhuj7RPTPw3JjZB9K5gqWkCvcN4YdhkGzhsOwea3fB57l7Ahpa0owYNgdPPR5UwljYGSEbYqRhN3OP8WVxc7tceDVubR0tPSUkFHSQshp4I2xRRtFgxjRYAdgC6/o6ybg2RstxYLg0JDAdeed9ucqJLbXvP9BuA2BdlaVQ7KurpYK2kmo6qCOennYY5YpG3a9pFi0jiCFcEwg0c0v6MKjJWYMbgpdaTD6UxVdO47T+yTOLASeJZIAw/zNPFeavZ0Lf7SflWjzFgGKvmF53YLWUbdnpB4a9vg+JpC+f0Mga1oO0WQAJBuCQepNzyRtcSetElr3buKlSxNlqYo3u1Wve1pPQCbXQbf/8AT7q5ZMq5qo3H6uLEIZGjrdGQf/oFtBwWvfIhy7UYFlTNJqoy2Q45JSXItrcw0MJ+8XLYRAkJpIGkml+KBpJoQJCEIGkhCA4oQmgSEIQCHbQhNB8zdOOCyZf0vZqwyRpbq4nNLGCN7JHc40/deF0okrcDl2ZEpTgVLn2igIqmVUVNXEDewtLWvPeGN8Fp+RdAhvAPE2Wz2iDQJhNPh1JjmbnPr6qZglZQAlkMQO0a+4vNrGxsOFivHNAmXI8z6UcKoaqHnKOncaypBFwWR7QD2u1R3rdzcbgqCmiw/DqKJsdHQUlKxrQ1oggaywHYF0nPOjuuzVrwVOesep6GT0qSJsTYiOghrWlw/mJXfb3Umqjxeh5OWVGSh1VjeLzsHqMEcd/yld8ytotyNl6Zk9BgMMtQza2erJneD0jW2A9gC7ixWNQcbEcLw/FWMjxOjhrImEObFO3XjuNxLT5pPaNi58TWxsaxjWta0Wa1osAOgBRarWhBNqm1RAsptQSUkgE0A4NLSHNDgRYg8VoNp4yU7ImkStwuEO+j6j/FUDj/AAXk+b2tILe4Hit+l4Dy1Mr/AEjkvDc0QAc7hM5imPExSloHg4DxKDUgHgslljD5MVzJhWGwgmSqrYYWgcS6Ro/usZe2wr3HkY5J8p9K7MaqCf2TLzG1lrXD5iS2Mdxu7/ag3pwnDaLC6aSnoIGwRyTyTvA9aSR5e93eSSuYhJAICaECTSQgaSaSBoQhAJITQCSaSAQmkgE0kIOn6ZMLoMwaPMWy7XuLRicDoIiG3LJN7X2+y4NPctGtMWh+q0f4PR4wzGPpOlnm5iU/s/NmJ9rt9Y3BsfBbw59kecTgjv5rIbgdZJ/QLoGfsuUubspYhl+sIayriLWPt+7kG1jx2OAKDX7kbkHOuOFzAS3DWgHovK39FtHuWsfJOpajCNJOYsIrIzHUwULopWHg5kzQVs0OlBIFTCrCsagtYrmqpvBWtsgsbsVrFUFaxBYAptCTdpUwgkEEJXUkCC815TzC7QXmQgX1Y4XeE8a9KXm/Kbl5rQZmZ198UTfGeNBp/ohyVPpCzvTZdiqDSMfG+aoqOb1+ajaNptcXJJAHWVu5oA0fYRospcQwyhrKmudidQ2R1TO1rXDVbqtZYcNrj2uXmfI7yZ9E5KqM2VsOpW40QKe42tpmE2+8657A1e6OJYNZp2t2jtG1B3TehIG4B6QhAIQmgSaEIEmhCAQkhAITQgSE0kAhCEDSQhB03SDCW1tNPts+Msv1g/8AK600A716Bm2iNbg7+bbrSw/WMHTbePBefsNxsQdChyt9GaeWZmo4dWjxjCpYKotGxtRGYyCf5mDxaV6E7YbBJuzYpAIBoVgSCk0bQgsG5TaoBTbdBcxWsCqYr2BBaxSUWqaBoQNyEAulaa8v1ObMhS5apAQ7EK2likf/AA4hM10j+5rSe2y7qou3IOPQUtPQUNPQ0cLYaamibDDG0bGsaAGjwCvawyyMjG0vcG+JULrI5epzNXmYj6uEfmO78P7IOyW2IQhAIQmgSaEkAmkmgSEIQCaEkAEIQgEIQgEIQgF0fNOCPo6h9ZTNvSvNyAP3Z/Rd4Se1r2Fj2hzXCxBFwQg8rBA3q1vQu41eU8MncXMdNAD6rHDV/EbF04B7LsktrtJa7qI2FBNoUwFWCptKCwblNqgFNqC5iuaqW7la1Ba0qwKoKxqCV0kIQChIRsF1O65eEYdHXyTyTGRrYyGN1Da53n+oQcKnhmqJ2wwt1nu8AOk9S7XQUsdJStgj2gbXE73HiU6OkgpI9SBmqDvJ2l3aVcgZSTKSBoQhAkdqEIBNKyEAhNCBITSQCEJlAkIQUAhCEAmkhALoWaaQ0uOTFosyf61vadjvx29676sLm+hdVYYZ4m3mp7vAG8t9YeG3uQdKFlNqg0hwB6VY1BY3crGb1W1WAILWqxuxVMVzEFjdqsCrarBuQMJJoQRc4MaXHcBcrs2CU7qfDYmvFpHee8dZ227t3csFhlMayvZGW3ijs+U/0HefwBXakCTSQgE0k0CQhCBpITQJNCSBoSQgaSEIBCaSBpITQLghNJAIQhAFCaSDo+Z8LOH1XOxM/wALMfNt6jvZ7OjwWLaNu9ekVUEVVTvgnYHxvFnArzWqdHT4tVUGubwyljS71hw70F7TZWsVLetWt3ILWhWtCrYrWoLWqSg0qSBhG0uaxjC+R51WNHEqueaOFgdK61zYAb3HoCymUmmSaqnmYOcbqtZx1QRcj+iDL4XRiipRGSHSOOtI7pd+nBcpCaBIQhA0JIQCE0IBJNJAIQhAIQUIBCEIBCEIBCEIBNJCAQhCAQjahAFeTZw83M9eR/F/sF6yvK8yQioxyulB3zusew2/sg4lBiRYQyo2t4O4jtWaheyVoexwc07iCuqzxmM2cCEU1TNTHWheWE7+goO4s2qwLrsOPSsZ9ZAx56Wmys8ogG3FIb9b/wDhB2Ni49ZXRUzhEAZah3oxM3nt6AsHBXYtib9Wma2mi3OkH6/osvQ0UNI06l3SO9OR21zkBBC90oqapwfPazQPRjHQ39V2bKRuKsdDm/0WCCzGU32q6qP2mMd4Ej9EHYUIQgE0BCAQkhA0k0kDSTSQF00IQCEkIBHFCEAhCEDSQmgSEIQCaSaBJoR2oKqudlNSy1EhsyNhce4LyxznSPdI4+c9xce07V2XOWNtn/y6jcHxA/XSDcSPVH911oC+1AnRsc3Vc0OHQVS/DYpNsb3R9W8LlNVzEGOGDF2w1AA/lXNpcIpItrw6Yj2t3guUwq1hQWx2a0NaAANwG4KwG6rarGoJALnYHKIMViJ2CQGMnt2j8R+K4TRxUyLjeR1jeEHdELHYPiTapghmIbUNG0cH9Y/RZJAJJoQCEIQJNCSBpIQgE0IQJCaECQmkgE0JIBCaSBpJrq+d9IGT8lwl+YsdpaSS1204drzP7I23d32sg7QuNiVfRYbRyVuIVlPR00Yu+aeQMY0dZOxaxZ/5UlVJzlLknBGwM3CtxDzndrY2mw7yexeA5uzbmXNlaazMWNVmIyXu1sr/ADGfysHmt7gg2t0g8pjKODc7SZWp5MwVjbgSgmKmB/mIu7uFutW6OtImM5+yVHiGIywQSmeSOeGkYWNaQdjTckkapbx23WmNwvU+Tpmr6IzS/A6yYMosU1WsLjsZOPR+8CW9uqoNlGgNAA3KQUTs2KTeCom0K1qg1TagsYr2KlitbtQWtVrNyqaNitYgtbuUrJNGxS4IFa9uBBuCNhC8502aYsa0c4rgdNQso8TFRHJJVU1Q0h+oCA0h7TsN9beDuXodVPBS0stVUzMhghYZJZHmzWNAuSewLR7SnmmTOOeMQxwlwp3uEdKx3qQt2MHad56yUG3OjzlCZEzTzdLiE78vYg/ZzVc4CJx+zKPN+9qr1yGWKeJs0MjJY3i7XscCHDpBG9fMMbV2rJOkHOOTZA7LuPVVJEDc05POQO7Y3Xb4bUH0UTWseROVPGebps64EWncazDto7TE438HHsXu+TM+ZQzjCJMu49R1r7XdCHasze2N1nDwQdkTQhAcEISQHBNJNAIQhAkITQCELoOmTSlgOjbCGy1v+MxSoaTR0EbrPkt6zj6rAePcAUHfJHsjjc+R7WMaLuc42AHWV5NpC5QGQsrGSmo6t2P4gy45mgIdG0/al9Ed1z1LVbSTpWznnyZ7cXxN0FATduH0pMcDR1je89bie5dF4WQevZ+5QmfszF8FBVMy/Qu2CKhJ50j7Up877uqvJaieWpnfPUSvlmebvkkcXOcekk7Sq0BAydiiUyldQFkBzmODmOLXNNwQbEHpQnZUbRaEc/R5uwcYfiMzW45SMtKCbftDBukb1+0OB27ivRwNq0dwyvrcLxCGvw+pkpqqB4fHLGbFp/8A3BbKaLNLmFZhiiw7H5IcNxfY1ridWGoPS0n0XfZPd0IPUQFNt0mglWNCCTNytZvUGhSG9Bc0q1m5UsV8aC5u5TAvssuLWVdLQUUtZXVMNNTRN1pJZXhrGDpJOwLXbTNpydiMM2A5KlkhpXgsqMSsWvkG4tiG9o+0dp4W3oJ8pXSfFW89krL84fTtdbEqljtkjgf3LTxAPpHidnArwHemhABAQhA1KGeWCZk0Er4ZWG7JI3FrmnpBG0KCSD1rIfKB0g5Y1IKuuZj1E3ZzOIXc8DqlHneOsvf8gcovImYzHTYs+XLta7Zq1ZBgJ6pRsH+4NWkyaD6dU08FVTsqKaaOeGQazJI3BzXDpBGwqw9i+d+jvSRm7IdY2XAMVkZTa15KKYl9PJ2sO49Ysetbj6EtLmCaSqB8Ucf0fjVMwOqaFz73G7XjPrNv3jjwJD0hCEIBCEIGhCEGJzhj+H5WyxiGYMTfqUtDA6V9t7rbmjrJsB1lfPHPOZ8UzlmqtzFjEmtVVT7ht7tiYPRjb0NaNn48VsJy3c4u/wAryPSS2BArq4NO8XIiafzO+6tYEDQgIQCAhCAKipEJWQCYSCagCgi6RSuqO+ZK0r5uyvGyljq24hQM2CmrLvDR0Nd6Tey9upeu5d0+5VqmNZjNDX4ZN6zmtE8fiLO/KtZroQbmUGk3IFa0GHNeGtJ9WZ5iPg8Bc92d8mNbrPzZggHT+2x/qtJLIsg3FxPS9o8w0EPzHDUuHq0sb5Se8C34romZuUXTMY+LLWAySv3Nnrn6rR16jSSe9wWu4CFB2LOedszZvqedx3FJaiNpvHTt8yGPsYNnebnrXXSboQQqEmEkBA0ICECTSTQCE7KN0CKyuUcfxPK2Y6LH8HnMNbRyB7DwcOLXdLSLgjoKxaSD6Q6Ps0UGc8n4dmPDjaKriDnRk3MTxsew9YcCFn1qdyJc4upccxLJVXN9TWMNZRtJ3StFpGjtbY/7CtsUAhJCACUj2xxue9wa1ou4ngOlSXn3KJzEcsaIMdro36lRPB+x05B268p1NnYC49yDSjSrmV+b9IWNZgc4ujqqpwgvwhb5sY+6AuspAbNm5OyAsiyaEC2o4ppBA0k0IEjinsSQHUkQmhArJp2SQFkIQgAhATQCSEICySkkgSCmkUAmEkwgagVJIhAghCEGZyNj82Vs44TmGAnXoKtkzgPWaD57e9pI719IqOohq6SGrp5BJDMxskbhuc1wuD4FfMMrfDkt5iOYdDWEc9Jr1OHa1BKSdv1Z8z8hYg9QQmhALWTlzY9q0uXssRvN5HyV0zQeDRqM/Ev8Fs31rRLlS479N6aMXa2TXiw4R0MfVqNu787nIPLgmUk0AhF0XQCEJIGkhCAQmgoEgJosgNiSdkIEhNFkCQhCAQhCBpIQgEISQOyEIQCCgI4IIlF0ykgS2X5DGPGPE8w5Zkf5ssUddC0ni06j/wAHM8FrSAvR+TVjf0FpowCZz9WKrldRS9BEoLR+bV8EG/KEIQcbFayHDsMqsQncBFTQvmkPQ1rS4/gF81MYxCbFsXrcVqTeesqJKiQn2nuLj/Vb0cpzHPoHQtjszH6stZG2ij222yuDXfl1loXrsO0OHigkEKOuz2m+KNdvtDxQSQo67PaHigPb7TfFBJCWuz2h4pF7fab4oGmoa7faHijWb7Q8UEwhRD2e0PFGu32h4oJJqvnG+23xTD2+03xQTTUNdvtDxS12e0PFBYkdyjrt9tvigvb7TfFA0FRL2+03xS12+0PFBNAUNdvtN8Ua7fab4oJoUddvtDxRrt9pvigkiyjrtv6Q8Ua7PaHigkklrt9oeKC9ntN8UDRdR12+0PFRL2+03xQWcEio67PaHinrs9oeKBq+hqpqCup66ncWzU0rZoyODmkOH4hcfWZ7TfFGs3g4eKD6Z4DiMOL4HQ4rTkGKsp452Hqe0OH9ULzrkrY19M6E8G1n68lDzlE/b/DcdX8pahB6TiOH0GJU4p8RoaashDtYR1ETZG3HGzgRfaVjvJHKY3ZXwT4CL5Vm0kGF8kcp+6+CfARfKjyRyp7r4J8BF8qzaEGE8kcp+6+CfARfKjyRyn7r4J8BF8qzaRQYXyRyn7r4J8BF8qPJHKfutgnwEXyrNoQYTyRyn7r4J8BF8qPJLKnuxgnwEXyrNIQYXyRyn7r4J8BF8qPJHKdv9L4J8BF8qzaEGE8kMpe6+B/+Pi+VHkjlP3XwT4CL5Vm0IMJ5I5U918E+Ai+VHkjlP3XwT4CL5Vm+CSDC+SOU/dfBPgIvlR5I5T92ME+Ai+VZtJBhfJHKfuvgnwEXyo8kcp+6+CfARfKs2hBhDlDKfuvgfwEXyo8kcp+6+CfARfKs2kgwvkjlP3XwT4CL5UeSOU7/AOl8E+Ai+VZtCDCeSOUvdfA/gIvlR5I5T918E+Ai+VZpNBhPJHKfuvgnwEXyo8kcp+6+CfARfKs2AgBBhPJHKfuvgnwEXyo8kMpe62B/+Pi+VZtIFBhfJHKfuvgnwEXyo8kcp+7GCfARfKs2goMJ5I5T918E+Ai+VHkjlP3XwT4CL5VmghBxsNw7D8MgNPhtBS0UJdrGOnhbG0nps0DbsCFykIP/2Q==",F:"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAFUAQcDASIAAhEBAxEB/8QAHQAAAgEFAQEAAAAAAAAAAAAAAAECAwQFBwgJBv/EAEwQAAEDAgMEBwILBQUFCQAAAAEAAgMEBQYRIQcSMUEIEyJRYXGBFDIXQlJWgpGUobHB0RUjYnKSFiUzc6IkQ7Lh8QkmNTZHY6PC8P/EABUBAQEAAAAAAAAAAAAAAAAAAAAB/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8A7JQmhAk0kIGkhCATQkgEITQJNCECQmhAk0IQHNHohJAIQhA0JJoBJCaBITSQCEBNAIQkgEITQCEBCBJoQgEk0kAhNCBJoQgEkJoEhNJAITVKqngpaeSoqZo4IY2lz5JHhrWjvJOgCCqhaSx70mdnGG5JKW2z1GI6xmYLaBo6kHuMrtD9HeWnr/0ucY1EjhZcOWa3xZ9kzukqH/cWj7kHZyFwtH0p9qTZA937Ce35BoSB9z8193gnpdF1THBjLDDY4iQHVVtkJ3fExP4jyd6IOrU1hcG4pw/jCyRXnDdzguFFJpvxnVjubXNOrXDuIBWVqKinp271RPFEO97w38UFVJQhminZvwyskb8pjgR9yqIEhNCBJoSQCEJoEhNLmgEIQgEIQgE0kIBCEIGkgpoEmhJA0IQgSaFzv0ndv8WDhPhLB00c+IiN2qqhk5lADyHJ0vhwbz10Qfa7b9tuFtmVM6lmcLpf3s3obbC8Atz4Old8Rv3nkOa4n2o7WMabRa10l/ub2UQdnFbqYllNH3dnPtHxdmV8ZXVdVX1k1bXVM1TVTvMks0ry58jjxJJ1JVENzQSBUgSgNA8U8wEACe4plw55pB4QXBB9FgvGuKsGSVkmGL1U2x1bD1M/Ukdocjkc8nDk4ajM5FYi53S5XOqfVXO4VdbO85ukqJnSOJ83EqxJy1HBDnIMrZL/AHyxVTauyXivts7TmH0tQ6M/cdV0Lsg6VN3t00Nr2hwG50RIb+0qeMNqIvF7Bo8eWR81zHvHvTBzQeqlgvFrv9np7vZa+CvoKlm/DPC/ea4fr3jiOavl517Atrl42X4haQ6Wrw/VPHt1BvZj/Mjz4PH1OGh5EeguHbxbcQ2Ojvdnq46ugrIhLBKzg5p/A8iORBCC/QhNAk0IQHihJCBpIQgaEkIBNJCBpJoQCXJCEDSQhAJoC+W2q41tmz7A1wxPczvNp2bsEIOTp5naMjHmfqAJ5INa9KzbINn9iGH7BO3+01xiJY4a+xQnTrT/ABHUNHmeWvB80kk0r5ZpHySSOL3ve4lznE5kkniSeayWLcQXXFWJK/EN6qDPX10plldyHc1o5NAyAHIALHRs3jrwQJjc/JVNAhxA0b9aTQSdFAiU9zPkqjWADvTVENzJItCqFQcoIEBRflkO8cVPLPgFFzSFQMZvabzQfEqb4ZGDMtzHeNVAMKnFI+M6HTuKCmCuh+hxtYdhjEjMEXupyst2lypHvdpTVJ0Hk1+gP8WR5laAlDJWl8Y3XD3mq3DiCHNJBGoIORCD1jSWqui7tEO0LZlTS1swfebYRSXDM6vcB2Jfpt18w5bWyQJNJCBoKEIEhCEDQhCBIQUIGkhNAkICEAmkhA1wp00NopxVj8YWt1RvWmwOdG7dPZlqjpI7x3fcHjvd66u2+44bs/2X3W/Me0VxZ7PQNPxqh+jD6auPg0rzYkfJLI+WV7pJHuLnvccy4k5knxzQDGknJVXEDshU89xviUmZuIA4oJsBc7If9FWDd0ZBNgAGQUkEU8k0igi5JrS9waP+iZ1VZ7OpiyPvv4+AQUTlnk3goSkNIBPJTZxzK6w2cbFcKXzY1aRf7Sxl3q6d9S2uaC2aLrCXMzII3gG7vZOnFQcmAHd3uI70EBwyWfxrhW64KxZV4cvMYEkJBjkaOxPGfdkb4H7jmOSwkzOrdly5Ki37UbwQdRwKcmR7bRkDxHcVUcMwqQ0zB4FBt3okY5ODNrdHTVEu5bL5lQVOZ7LXuP7p/o/TycV6CrycDnseHscWPaQWuB1BHAhel+w/FwxxstseInPDqmanEdWBynZ2JPrcCfIhB9okmkgaSEIBNJCAQhCBoQhAkIQgEITQCEla3m4UtptFZdK2QR01HA+eZx5MY0uJ+oIONendjM3XHFvwZSy501ni6+pAOhqJRoD/ACsy/rK5wZkNTwCymMb7U4nxVdMRVpJnuNVJUvHyd5xIb6DIeixD3ch6oAuLj4lXULNxvieKp00fxz6K4CAT0QNVFzuQQMlLNRzV7SUxyEkg8m/qgVLEGNM0umWoCouLp5uy0uc85NaOPgFUrJt9/VtPZHE95X0H7Lfh/C8V6rwGV11YRbYD7zKfg+pcOWerGd/adyGYGy7ClTjDHlrw/CwmOaYOqXjgyFusjvqGQ8SF38yNkUTIYmhkcbQxjW8GtAyA+paY6K+z12GcLvxLdIXMut3YDGx4yMFNxaPAuOTj4bq3Sg0v0ssFsv2BBiKki3rjZM5HEDWSmP8AiN+jo8eTu9ckPjM1OCNXAZhejVRBBUwSU9TG2WCVhZIxw0c0jIg+YK4Lx1hqpwrja84edG8xUM+UUmWjonaxuJ8W5eoKD4zeVN/HNXNbD1Ux7nahWxQRXWnQBxSXRYgwZPJowtuNK0nkcmSgeojPqVyXwWyujHiT+zG27DtZJIGU9XOaCck5DdmG6M/J24fRB6MpoKSAQhNAkIQgEIQgaEJIBCaSATSTQIrSnTOxR/Z/YtV0EUm7U3uZlCzI67h7cnputI+kt2Linp74lNdtAtGGIn5xWqiM8oB/3sx/JjG/1IObnHLVELN9/gOKjq54aFdMaGtACCY00UgojxQ4k8OCBufyHBDGOe7daCSVXp6KWTtOG43x4lX7I44I8wA0cyUFCnpRFk9/ad9wUamozzjjOnxnKtRx1V1r4rdb6eaonmduRxRMLnyHuAC2jR4Nw9s4bT3LHkbL5iSXJ1uwxSO6w7590zkZ6Z/F1H83ABhMIYQt1jsLMe4/p3Ns2f8AdtsJ3ZrtLxAA4tiHFzuY+/73YtgK67R8Wv2j40i/urrQ6kpizdjqC3RjGt5QMAAA55Zd6z+ENmGI8e32PF+1w7jGgex2RnZbHGNWscB7jP4R2j8Yjgt+U8cUEEcEMbIoo2hjGMaGta0aAADgB3IK4Qogp5oAhaY6SeEmVlPFiSnY1jHQfs65PI0Yxzw6CY+DJcgT8l57luhULjSU1wt1Tb6yBk9LUxOhmieMw9jhkQfQoPO+4wHcdE9pE0ZIIPFrhoQsMc+eh7lsna1giv2f4vntdW6SeiqCZrfVO166LPgT8tvB3oea+CuEBDjO0aE9od3igsynDLLTzx1EDiyWJ4fG4cQ4HMH6wkgoPUjAd8jxNgqy4giILbhQxVBA5FzQSPQ5hZtaN6Et+N32Kw26R+ctnrJaQjPXcJEjPueR6LeSBJoQgSEJoEhNCAQhCBJoKEAkmhAiQBmdAvMfbLiI4r2pYjvzXmSKpr5BAc8/3TDuR/6Whd+9IDFAwfsgxFeWyBlQKR1PTHPI9dL+7Zl5F2fovNeBnA69wQOJm6MzxVZoOeQGfgrqnoXvydJ2G93NXwZBSx72TWDvPEoLGChlk1eerb48VfwU0MGrW5n5RVrDWzVdXHRW6kmqqmV25FGxhc57u4NGpW8dmewK6XF0Vyx7UPoqfRzbZTu/eu8JHjRg8BmfEINQUEFbdKwUVooKm4VTjpHTxF5+5bPwfsAxVd9yrxNUxWem4+ztIkqHDuyHZZ5kk+C6WsVltNhoWUNlt1NQUzBkGQxhufiTxJ8TmVkkGt8PbMW2WhdRWGrgw5DI3dnqqOLr7hOPGokGTB4MZpyX02C8C4ZwpK+ptVv3q+Qky19S8zVUhPEmR2Z18MgvpGgZKbBqgqt8VMeCi1SCCQUxwUQpBAIQkg+Y2nYMt2OcJVVmrY2deWl9HORrBMB2XA92ehHMZrhSop6mkq6mguEJhqqaV0NRE7ix7Tk4H1C9ElyZ0zcL0lmxTa8XW9/VS3gviq4Q3R0kYblJ5lpAPiM+ZQaMrKYxO3m6sPDwVsVlaaohqY8vjZdphVrVUhYS+MFzO7uQdH9APEApcXYgw1LLk2upGVcLCeL4nbrsvHdf/pXZK819gWIxhPbBhu8SSCOnFYIKhxOQEUoMbifIOz9F6ToBCaEAkhCA5cUIQgfqkmkgaSaSAQmrS83CltNorLrWydXS0cD55ndzGtLifqCDlTp5YuFVXWXANHJv9T/eFc0Hg4gtiafTfd6tXNlJSMgG+7Jz+/kFnMZ36qxRi664ouRyqbjUOmLSc+rZwZGPBrQ0ei+ZrKl0mbW6M/FBWq68Dsw9o954LIYIwhfMa3U09CzKFhHX1UuYjiH5n+Ear5iR+R7Oq6d2A3GjuGziiipmMZNSPfBUBoy7WeYcfEtIOaDNbDtndPgzG90kgf7XBPbITBUyxt6xkoe4StB+KDm05Dlprktya5r5bDLzHdA1x0kYQPMa/kvqeaB8FJp71FMIKgVRqg0Ko1BUaphQaphBIBSAUQpIBCEIEtXbcLJHe8QYVkqoIpqO3mqmkjkGYe9zWMaCO73j6BbSXwu0JxmukcUeoggBPm4n8gEHFu03C8+EcWS0sYPsc376jf8AwE+6T3tOn1HmsXR1rZMmSkNfyPIrdfSPp6A4Rpamodu1cdW1tNlxdvA748sgD6BaBboUGUraQOBfCDvcwPxC9Eej1jIY42T2a7yP3q2KL2StBOomjya4n+YZO+kvO2grCN2KT6Lv1XSPQjxHNQY4ueGJJv8AZbpB7RHGTluzR8XDzYTn/KEHYKAmkgEcEIQCEaIQNJNJA0kJoBaD6Z+MjZsE0uFqSQiqvMmc+R1FPGQT/U7dHkHLfnJcH7fLjc8f7eau2Wt3XvNayzUDM8wN1264+W+XuJ7kGoK6cyO3Ro38VjZ5D7oPmvqtqcdvo8cXW22s50Vsl/Z8B+WIewXnxc4Ocf5l8hxOZQQcM197sSxtHg7Ejo7g8ttNeBHUkDPqnD3ZMvDMg+B8F8IRookBB3Va6uIT01XA9skRc1zXtOYc08weYyK+2yI46Lg3Ce0nFuGLebfba9j6MA7kFRGJGx/y56jyByXbWCrxDiHCFpvcLw5tbSRynLk4jtD0OYQZkZKYUGqSCo0qbVBqkEFVpU2qmxVGhBMJpBPkgaEs0aoGNTktd36ph/aFxrp52RQMe7efI4BrWMG7mSeA0K+1xHdKay4euF5q3BsFFTSTvOfJrSV59Ypx1irEsJprtd55qQvLhTtyYzjmMw0Dey8c0GV2xYzjxbiT/Yy79mUWcdLmMus17UhHjkMvABfGHUaKkFUb7qCTDpryX1WBcSV+HsQ269UJPtVvnZPF/EGnVp8CMwfAr5Rujtea+1o7W+p2VNxLTsaH2i9exVXf1M8YfGT4B7JB9MIPSKw3GmvNkobvRu3qatp2VER/he0OH4q9WnuiFfX3jY7TUkr96W1VUtGST8XMPZ9z8vRbiQJCE0CQhCAQmjNAk0kILa6VIorZVVp4QQvlP0Wk/kuL+h/bzftrVTia4APNpoqiucTrnNK7dB88nPK7KxLBJV4duVJEM5J6SWNvm5hA/FcndA6Eurca005ymfRQN3TxAzlB+8hBzPeap1bcaiqdq6eZ8rj3lzifzVo0KU4DZnxj4ji36jkho0QIhQc3TMcFVyUSgoFdR9DvFjazD9dg+ql/f0DzU0jSdXQvPaA/ldr9JcuuGTlnMA4mrcHYuoMQ0HakpZM3x55CWM6PYfMZ+uSD0E8FMLF4ZvVuxHYaO92mcT0dXGJI3cx3tPcQdCO8LJjigqNVRqpt4Ko1BUaFUaoNVRqBhNPJCBJ+aFjcUXu3Ybw/W3y6ztho6OIySuPPLgB3knQDvKDSfTMxm214RpcI0U+VZdniSpAOradhzyP8zgB5ArkTNfQ7R8V12NsY1+Iq/Nrql/7qLPMRRDRjB5D78189kgk3VVW8FBg7KmEAeIW99g1pjvewba7QPaZTHR09VG3ufE2WRpH9C0QQdPNdO9FSKOi2E7VLrOQ2N1NJGT/LSyH/AO4QfZdA6rdPh/FMI/wmVtO5o7iYnA/8IXSy5x6BVudBs8vdzIybV3MRsPyhHE0Z/W4ro1ABNCSAQhCAQhCATSTyQLlouRNn0btlPS/uVhrXdRar8Xx0pdo0tmd1kP1PBj8114tNdKXZbUY+wrDdrAwtxNZiZaIsO66dmebogflZgOaflDxQcL42o227G1+tzRkKa51MOX8srh+SxZGSyOIrhXXrE1wud0j3K+qqHy1Q3N09aT28xyOeeY71j5c+sKAaMw49wzUHaEK4gbnTzvPyQB9atpPdz7kEJRpmqarnJzfNUOByQbZ6PW1STA13Nou0j3YerZAZOZpZDp1jR3fKHry17HpKinqqeKppZ46iCVofHLG4Oa9p1BBHELzecVt7o+7WrrhC50mG60OrrHVztibG53bpXPdlvMJ+LmdW8OYy5h2W1VWq3ppY5Y99js8tCOYPiFXb4IKrVUaqbVMIKgKEgoTzRwRmSVwa0cz/APtUEp5Y6eCSomkZHFG0ve95ya1o4knkFxV0k9rZx5eP2LY5Xtw7QydkjT2uQadYf4R8Ueq2N0z8WXihtVmsFFUvpaK6CWSqjbo6VjC0Na492ZJI8BmuV+eiAClkgBSbq4IJ5ZNUmD9253cR+aR4KrTt3oJh3AFQQaCRot94VuseH+h5daNj863E9+fSQxt95zGiPfyHPRmX0gtEU+eZGS6Q6KGC6/HF3tNzvMH/AHbwlJJJSRkdmeskfv8Aru9kn+Vg5lB0zsOwiMDbLbJh57A2pig62q/zpDvv+onL0X2iAhUCEc0IGhJCBpIQgaEkIBUqyohpKSarqHiOGFjpJHHg1rRmT9QVZaS6YGPY8K7NpbFSTAXW/NdTMaDqyD/ev+o7o8XeCDiC91hud+uV3eSX11XLUnP+N5d+axbzmSq8rsmFSoIDJJvuHYb95QTeww0G6Rq7irGQdgrI3J4Jazu1Kxs5ybl3oIRHNqhI3J6nEdck5RpmgolVaCQxXCmmacjHMx4Pk4FUjwUqdpfPExvFz2gfWoPQSNz2ls8bnMeWghw/PvWSobsz3atu475bdWnzHEK2ZTDqmtzOYaB9yoy0UxHYDT6qj6SCop5RnHNG4eDgpvmhj1kljYO9zgF8oLXVPyBaxo7y5XlJZIWvD53mUj4o0CDLOuTJXmOhZ7Q4cX8I2+Z5+QU44C+QSzu62QcCRkG+Q5finCxsbA2Noa0cABkFWadUHK3TkJ/tNhhmWgopj/8AIFzqF0n05af+88LVeWhgqI8/JzD+a5tyQTHAKTPeSA7ITZ7yCb+AV1bCDM5h+M1WkmgB8VUpZOrqGP5Z6+SgrtaYpnRnlou4Og3UMl2O1FO1+b6a7TtcO7ebG4fiuKK+I5tmaOHHyXTHQNxIyC9X/Ck8oHtcTK2maTxczsPA9HNP0UHXKEkKgCEIQHohNCBIQhA0k1F7mxsc+RzWtaM3EnIADmgxuK79a8MYdrb9ealtNQ0URklefDgAObicgBzJC859rWOLjtAxvW4juJcxsp6ulp97MU8I9xg/EnmSStsbdsd3TbXtBpsBYNe51lpZjuyb27HO9ue/UyHlEwZ5E8szxIC0ZfIqF16npbO4y0EDuqhqHDIzNbp1pHLeObgOQIHJBj443VEm43Ro4nuWQO5Tw6aNaEmNZBFlwaOJVpUSmU58GjgFBQlc6R7nO4lWk5zfkOSuJnhjS5WjdTmVQM0cCqr9WkKnzVQahBbFZrAduddsb2O2tbve0XCFhHhvjP7s1hnjJ2S3H0TcMSXbHsmIJYz7JZ4iQ4jQzvBa0ejd4/Ug62e4FxLeCnGO9UmaKs1BVboqrFSYFVbwCCs1TUGKoEGiOmlZzWbO7bd425ut1eBIe5kjS3/iDVyJ5r0bxrh2ixVhO5YfrhlDXQOj3ss9x3Frh4hwB9F57Ynsdyw3f62x3eAwVlHKY5GkaHucO8EZEHuKCxH+GPNA4pR8CFIIJSasIUWnRTbwyVMDdcQgzVBKJ6XddqW9lwWd2d4jq8D44tWJaMF7qGcPcwH/ABYjo9nq0kL4+jnMEwfxadHDwWaIbLGCMi06hB6cWC70F+slHebXUNqKKthbNBI34zXDMeR5Ecir9cb9Eja1Fhe4NwJiSr3LTXTZ26okPZpp3HWNx5MeeB4B382nZCAQkmgSEeaEAhPghAlzV0x9ptZSU8WzTCr5JLpcQ0XAwavbG85MgblrvSZ6/wAOQ+Mt8bQcTUeD8F3XEtdkYaCndKGZ5dY/gxg/mcQPVcxdEXCtZi7HF62s4sd7R1FQ808kvuuqnDefJryjaQB3Z/woLHG1hp9iuw4WJro/7cYwZ1VdOw5upqUZGSNp5NGYYT8YuJ5DLn0FlLCG8h9ZWwOkHjhmN9pVwvUDy63wAUlAO+FhPa+k4ud6juWsZXukcXOP/JBUfK6V2bjk3kFSkeGjM6AcVF7wxuqtZXmQ68O5ApHmR/hyCYGQUms3G7x4n7kAZkD0QRcMlNmoTmZunLuOSixBmsGYRvmMr/HabFSddKRvSyO0jgZnkXvPIfeeAXaezvCNswVhamsdtbn1fbnmIydPKfeefwA5AALlno8X8WDajbjLN1dNcAaKbM5Dt5bhPk8N+9dkgZHIoG1VWKm0aqo3RBWYqjeKpNKqMQV2qq0KkxVQgkOK1rtu2R2faRRNqRK233ynj3aesDcw8cmSDm3x4jl3LZWaYGqDzsx1grE+CLmaHENqmpu1lFOBvQzDvY8aHy4+CwI4Zr0pulBQXSgkoLlRU9bSSjKSGeMPY7zBWkMfdGvCFwjqLjYbhPh17GOkdGf31MABmTkTvNHkfRByMEPGeo4q9qLXMx7hC5szAdCNCR35FWskckZ3ZGOafEZIKWeYV5b6oxOEcjv3ZPH5Ks3DLUBCD7WxWn9uTPt9G3rbi5hfSwjX2jdGZjb/ABkAlo55ZcSF1L0Tts0mIYY8DYpqT+1KdmVuqpTrVRtH+G4njI0Dj8YDvGvHeHrjNRV0E0UzoZoJGyQStOTo3tObSD5hbr2qWj9sYXtG2nCP+wvqJmsvUVN2fY7g0/4zcvdD3ZHzc0/GQdzoXwGwXH0W0LZ5SXaR7BcoD7NcY26bszQM3AdzgQ4eeXJffIGhJCBoS5oQc2dPq/y0OA7JYIpN39o1zp5gPjMhbw/qe0+ihtDr/gq6KNkwzRPEN0vFKyne5ujgZW9ZUP8AqcW/SC+f/wC0DZu3PBs8uZh6uqblyzDoifuXznTYxB7djayWWB+dNb7SyQAcA6Y5/wDC1iDQM8he/wABoAqL3hjcz9SbnBoJPJWj3GR2Z0UA55ec3FVYo8u070UYmfGI05Ko53IKhOJJVa3xGWqb3N7RVELK0cfs1K6RwycRmfDwQY2o1e/zKot1zVR/AkqnHrn5IKkcjo5GvY8te0gtcOII4Fdz7KsTMxhgS23sFpnfH1VUB8WZmj/rOvkQuFlvnogYnNJiG44Unk/dV8XtNMCdBLH7wHmzX6CDpvdyCYBUt1MIJAFVGd6i0Ko0ZIKjFVaqLVVagqBPmkFMDNABag6TuNm2HCf9m6KbduV3aWyBp1ip+Die7e90eG93L77aBi604Kw5NeLrJqM208AOT6iTLRjfzPIarivF1+uWKMQ1d8u0vWVVS/M5e6xo91je5oGgQYpRc1r25OaCO4jNSQgs5rdTSZ5Axn+E/ksfPbJ48zHlI3w0P1LOpFB8wAWu3SCDzBXSPQ6uVJf4MU7Mrt26O90DpGNdqBI0bpI8d0td5xrR9RTxTNykZmeR5hfVdHmrqrFt0wnPG4iKa4Npnkc2ygxkH+pBszoY3usw5teu2Da6UAV0UsT4+QqKdx1/p6wfUuzVw1s5MTOmxP7Kc2uxDX5Zd2Uu9+a7lQNCEIEmkhBojpt4RmxDslF4o6czVVhqPai0DMmBw3ZcvLsu8mlcbY0xBW4nulPc68kVEdBTUj8znvdTE2Pe9d3P1XZXTGx0/D+CYcL2+bcrr5vNmLTqymb7/wDUSG+W8uH61vVynuIzCCxncXO3e7iosGbg360HmTxOqnGMhnzKCoTyCihXdvpDMetlGUfIfK/5IJW2l3yJnjsj3R3q4ucuUXVji7j5K6lc2NhcdGgLEzvMkhe76u5BbS6NKUAzJ8kpjm7JTgGTS5Asl9xgV8mGLhg/GzTlD+1JaebxEbmb49Y5svRfE819Bcb2+fZrQ4YNC1vs1zlrY6oPO8esjDHMLfoNOefJB3tIW75DDm3kQhozXxeA8f4SvNjt7GYho2Vvs0QlhqH9U8P3RvAb2WeufDNfaxOa9ofGQ9h4FpzB9UFRo0UwoBTagmwKq0Kk97IYjLM9scY4uecgPUr4/E21XAmH43ipvsNXO3/cUX795Pdm3sj1IQfchfHbS9pOHMC0ThWzCpubm5wUELh1ju4u+Q3xPoCtI462/wB+ubJKTDNK2zUzsx17yJKhw8D7rPTM+K03VTz1VRJU1M0k80ji6SSRxc5x7yTqSgzePcX3vGl9ddb1UB7hm2CFmkcDPktH4niea+fQmgSaEIBIppoIq6s9fVWq70V1oXNZVUVRHUQuc3MB7HBzSRz1Ct8kkG2+hrY6i97eK3ENXvSut1NPVzSkaGaclo9TvPPou4VyJ0JsSRW7GV1wzKyNousAmhky7Rkizzbn3FrnH6Piuu8tUDQhCBJoXze1C/jC+z2+X7eDX0lFI+L/ADCMmf6i1BxJ0i8TOxZtcvNYyQvpKST2Gl1zAZFmCR5u3j6rWF3jHs4fzByWQc5znFz3FznHNzjxJ5lUKyLraZ7Bx4jzQYBwUskyNdQmASQBxPJBcUFP10mbx2G8fHwWW0A0yAAVKBgiibGOXHzVGslyyjByz1d5IKdTNv5n4o90d6sZX5Aqcr8z4K1e7MoFqSrjLdYG/WqcLcjvkaDh4qoddTxQNjS5wa0ak5BX90AipIomngfwCVrgzcZ3DQaN/VOce017Ihq1nH80F+wZxMa7XJo4+SyFtu92tv8A4ddK6j/yKhzPwKskIPqINoeOoWbseLbuB41Bd+Kc+0PHUzNyTFt4I/hqS38Ml8uhBeXG63O5O3rhcqysP/vzuk/EqzQhAIKE0CySUikgSAhNAIQmgAkU0kGawJfpcMYztF/hcQaGrjlflzYDk8erSR6r0ep5Y6injnheHxyMD2OHBwIzBXmMeC756OF/OItjdhqpHl89NCaOYnjvRHcH1tDT6oNiIRkhALQvTYvvsGzq32ON+Ul0rgXgHjHEN4/6ixb64rjbpqXr2/abRWhj847XQNDm58JJSXH/AEhiDRJQnojNBjLnSlrjNGOyfeA5HvVtRjOpZz1zWc5cNFjqqOOnqYpGDdDicxyQXPErGTv3pnu8VkgdViZBk4g96CjM7kqYGZUn6vTaAgm1XlFSunO84ERjie9W8DoQ7OXedl8UKvLcJnARwMEY4DLUoLysqWQM6qPLfyyAHxVO30/VRl7/AH3cfAKjQUe4RLNq/jl3eav0DzTSRmgZSCEIBNJNAIQChAZIRmkgZQkE0AhCEBmhBQgS6p6DV86yz4hw5I/WCeOsib4PG4772N+tcrLcHREvP7L2yUtG52UdzpJqU583AdY372ZeqDt1COCECXDG1rBu0XEu0vEN7jwXiCWGprpOpeKJ5BiadxhGnDdaF3Omg87vgv2j/MbEH2J/6J/BdtH+Y2IPsT/0XohmhB54DZftH+Y2IPsT/wBFa3LZVtIkhzGBsQlzTmMqF+v3L0ZQg84qXZftMewNkwFiJpHM0L9fuVvV7JtpfWl0eBMQuB1OVC/T7l6S56cUIPNF2yXafn/5AxH9gf8Aoo/BNtPH/p/iT7A/9F6YI1QeaTNku097g3+wGIxn30Lx+SydLsk2iQDMYGxA5/NxoX/ovRrVCDzu+C/aR8xsQfYn/opDZftH+Y+IPsT/ANF6H5ozQeeHwX7R/mPf/sT/ANEfBftH+Y2IPsT/ANF6HozQeeHwYbR/mPiD7E/9Ejsw2j/MbEH2F/6L0Q1R6oPO9uzDaP8AMbEH2F/6J/BhtH+Y+IPsT/0XoejVB54/BhtG+Y+IPsT/ANEfBhtH+Y+IPsT/ANF6HeqNUHnh8GG0f5jYg+wv/RHwYbR/mNiD7E/9F6HoQeeHwYbR/mNiD7E/9Exsw2j/ADGxB9if+i9DtUIPPL4L9o/zHv8A9if+iXwYbRvmNiD7E/8ARehyPVB54/BhtH+Y+IPsT/0R8F+0b5j4g+xP/Reh2aSDzy+DDaP8x7/9if8Aos1gbA+0iwY1sl5Zgm/t9ir4Znn2J/uh43uXyc13ohAhoMss0J5lCBck0FJAJpIQNCSaBITQgEk0kDQhJA0kIQNJNJA0JIQNCXNCAQmhAkJoQJNJNAJIQgEITQJNHohAISQgE0IQCEIQJCEIGkUIQA4JoQgQRzQhA+SRQhA0kIQBTQhAIKEIEhCEDRzQhAFJCEAgoQgeWqChCBBNCECQhCD/2Q=="};
@@ -19398,7 +19769,7 @@ function vsDetail(sid,key){
   const stuSan=DATA.students.find(x=>x.id===s.sid);
   body=(prof&&stuSan ? vsRow("Élève","<b>"+escHtml(stuSan.first+" "+stuSan.last)+"</b>") : "")+vsRow("Sanction",'<b style="color:'+L.c+'">'+L.n+'</b>')+vsRow("Date",escHtml(dLong(s.date))+(s.time?" à "+hmF(s.time):""))+vsRow("Motif",escHtml(s.motif||"—"))+(s.level==="J"?vsRow("Statut",sanTag({kind:"san",s:s})):"");
   if(s.level==="J") body+=vsRow("Sanction appliquée","Travail à rendre pour le <b>"+escHtml(dLong(d.dueDate))+"</b> à "+hmF(d.dueTime))+vsRow("Travail",escHtml(d.work||"").replace(/\n/g,"<br>"));
-  else body+=vsRow("Sanction appliquée","Retenue de <b>"+d.h+" h "+d.m+" min</b> le "+escHtml(dLong(d.day))+", de "+hmF(d.start)+" à "+hmF(minToHM(tmin(d.start)+d.h*60+d.m)))+(s.level==="R"?vsRow("Travail",escHtml(d.work||"").replace(/\n/g,"<br>")):"");
+  else if(s.level!=="A") body+=vsRow("Sanction appliquée","Retenue de <b>"+d.h+" h "+d.m+" min</b> le "+escHtml(dLong(d.day))+", de "+hmF(d.start)+" à "+hmF(minToHM(tmin(d.start)+d.h*60+d.m)))+(s.level==="R"?vsRow("Travail",escHtml(d.work||"").replace(/\n/g,"<br>")):"");
   if(it.att) body+=vsRow("Présence",it.att.k==="abs"?"<b>Absent(e) à la retenue</b>":"<b>En retard de "+it.att.min+" minute"+(it.att.min>1?"s":"")+"</b>");
   body+=vsRow("Professeur",escHtml(s.prof||"—"));
   if(prof){
@@ -19420,7 +19791,7 @@ function vsSanForm(sid,ed){
  const m=vsPop((ed?"Modifier la sanction — ":"Sanction — ")+escHtml(st.first+" "+st.last),
   '<label>Date</label><input type="date" id="sDate" '+f+' value="'+isoD(new Date())+'"><label>Heure</label><input type="time" id="sTime" '+f+' value="'+nowHM()+'">'
   +'<label>Motif</label><textarea id="sMotif" rows="2" '+f+'></textarea>'
-  +'<label>Degré de la sanction</label><div class="dd"><input type="hidden" id="sLvl" value="J"><button type="button" class="dd-btn"><span class="dd-dot" style="background:#eab308"></span><span class="dd-lab">Colle jaune — travail à faire</span><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"/></svg></button><div class="dd-menu"><div class="dd-it" data-v="J" data-c="#eab308"><span class="dd-dot" style="background:#eab308"></span>Colle jaune — travail à faire</div><div class="dd-it" data-v="V" data-c="#16a34a"><span class="dd-dot" style="background:#16a34a"></span>Colle verte — retenue sans travail</div><div class="dd-it" data-v="R" data-c="#dc2626"><span class="dd-dot" style="background:#dc2626"></span>Colle rouge — retenue avec travail</div></div></div>'
+  +'<label>Degré de la sanction</label><div class="dd"><input type="hidden" id="sLvl" value="J"><button type="button" class="dd-btn"><span class="dd-dot" style="background:#eab308"></span><span class="dd-lab">Colle jaune — travail à faire</span><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"/></svg></button><div class="dd-menu"><div class="dd-it" data-v="J" data-c="#eab308"><span class="dd-dot" style="background:#eab308"></span>Colle jaune — travail à faire</div><div class="dd-it" data-v="V" data-c="#16a34a"><span class="dd-dot" style="background:#16a34a"></span>Colle verte — retenue sans travail</div><div class="dd-it" data-v="R" data-c="#dc2626"><span class="dd-dot" style="background:#dc2626"></span>Colle rouge — retenue avec travail</div><div class="dd-it" data-v="A" data-c="#dc2626"><span class="dd-dot" style="background:#dc2626"></span>Avertissement — simple remarque</div></div></div>'
   +'<div id="sJ"><label>Date limite</label><input type="date" id="sDueD" '+f+'><label>Heure limite</label><input type="time" id="sDueT" '+f+' value="08:00"></div>'
   +'<div id="sVR" style="display:none"><div style="display:flex;gap:8px"><div style="flex:1"><label>Heures</label><input type="number" min="0" id="sH" '+f+' value="1"></div><div style="flex:1"><label>Minutes</label><input type="number" min="0" max="59" id="sMin" '+f+' value="0"></div></div>'
   +'<label>Jour de retenue</label><input type="date" id="sDay" '+f+'><span id="sDayN"></span><label>Heure de début</label><input type="time" id="sStart" '+f+' value="17:00"></div>'
@@ -19429,15 +19800,15 @@ function vsSanForm(sid,ed){
    const q=i=>m.querySelector("#"+i).value, L=q("sLvl"), d={};
    if(!q("sDate")||!q("sMotif").trim()){ alert("Renseignez la date et le motif."); return false; }
    if(L==="J"){ d.work=q("sW").trim(); d.dueDate=q("sDueD"); d.dueTime=q("sDueT"); if(!d.work||!d.dueDate||!d.dueTime){ alert("Indiquez le travail et la date/heure limite."); return false; } }
-   else { d.h=Math.max(0,parseInt(q("sH"))||0); d.m=Math.max(0,parseInt(q("sMin"))||0); d.day=q("sDay"); d.start=q("sStart");
+   else if(L!=="A"){ d.h=Math.max(0,parseInt(q("sH"))||0); d.m=Math.max(0,parseInt(q("sMin"))||0); d.day=q("sDay"); d.start=q("sStart");
     if(d.h*60+d.m<=0||!d.day||!d.start){ alert("Indiquez la durée, le jour et l'heure de début."); return false; }
     if(L==="R"){ d.work=q("sW").trim(); if(!d.work){ alert("Indiquez le travail à faire."); return false; } } }
-   if(L!=="J"){ const cf=colleConflict(sid,d); if(cf){ alert(cf); return false; } }
+   if(L==="V"||L==="R"){ const cf=colleConflict(sid,d); if(cf){ alert(cf); return false; } }
    if(L==="J"&&ed&&ed.d&&ed.d.status){ d.status=ed.d.status; d.statusAt=ed.d.statusAt||""; }
    if(ed) Object.assign(ed,{level:L,date:q("sDate"),time:q("sTime"),motif:q("sMotif").trim(),d});
    else vsEns().sanctions.push({id:vsUid("sn"),sid,level:L,date:q("sDate"),time:q("sTime"),motif:q("sMotif").trim(),d,prof:profShort(),createdAt:new Date().toISOString()});
    saveData(); renderVie(); try{ renderSchedule(); }catch(e){} }}]);
- const upd=()=>{ const L=m.querySelector("#sLvl").value; m.querySelector("#sJ").style.display=L==="J"?"":"none"; m.querySelector("#sVR").style.display=L==="J"?"none":""; m.querySelector("#sWork").style.display=L==="V"?"none":""; };
+ const upd=()=>{ const L=m.querySelector("#sLvl").value; m.querySelector("#sJ").style.display=L==="J"?"":"none"; m.querySelector("#sVR").style.display=(L==="V"||L==="R")?"":"none"; m.querySelector("#sWork").style.display=(L==="J"||L==="R")?"":"none"; };
  const dd=m.querySelector(".dd");
  dd.querySelector(".dd-btn").onclick=ev=>{ ev.stopPropagation(); dd.classList.toggle("open"); };
  dd.querySelectorAll(".dd-it").forEach(it=>it.onclick=ev=>{ ev.stopPropagation(); m.querySelector("#sLvl").value=it.dataset.v; dd.querySelector(".dd-lab").textContent=it.textContent;
@@ -20421,6 +20792,11 @@ function tlItems(){
       const iso=over?today:d.dueDate, day=new Date(d.dueDate+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
       out.push({k:"j"+x.id,type:"colle",act:"colle",san:x.id,col:L.c,ts:dueTs,iso,today:todo,todo,late,tag:stt==="refused"?"Refusée":(over?"En retard":"À faire"),
        title:"Colle jaune à rendre pour le "+day+" à "+hmF(d.dueTime||"00:00"),sub:String(d.work||"").replace(/\s+/g," ").slice(0,70)});
+     }else if(x.level==="A"){   /* Avertissement : simple remarque, motif seulement */
+      let ts=x.createdAt?new Date(x.createdAt).getTime():NaN; if(isNaN(ts)) ts=new Date((x.date||"")+"T12:00:00").getTime(); if(isNaN(ts)) return;
+      const iso=x.createdAt&&!isNaN(new Date(x.createdAt).getTime())?isoOf(new Date(x.createdAt)):x.date;
+      out.push({k:"c"+x.id,type:"colle",act:"colle",san:x.id,col:L.c,ts,iso,today:false,todo:false,alwaysNew:true,badge:false,
+       title:"Avertissement — "+dShort(x.date),sub:String(x.motif||"").replace(/\s+/g," ").slice(0,70)});
      }else if(d.day&&d.start){
       let ts=x.createdAt?new Date(x.createdAt).getTime():NaN; if(isNaN(ts)) ts=new Date((x.date||d.day)+"T12:00:00").getTime();
       const iso=x.createdAt&&!isNaN(new Date(x.createdAt).getTime())?isoOf(new Date(x.createdAt)):(x.date||d.day);
@@ -20474,6 +20850,13 @@ function tlItems(){
    }
   }catch(x){ console.warn("colles prof timeline:",x); }
  }
+ /* professeur : nouveaux devoirs déposés par les élèves (pas encore « Vu ») */
+ if(!isStu()){
+  try{
+   const nw=window.wrUnseenCount?window.wrUnseenCount():0;
+   if(nw) out.push({k:"wr",type:"wr",act:"wr",ts:Date.now(),iso:today,today:true,badge:true,alwaysNew:true,title:nw+(nw>1?" Nouveaux devoirs déposés":" Nouveau devoir déposé")});
+  }catch(x){ console.warn("rendus timeline:",x); }
+ }
  const groups={}, GMt=grpMap();
  unreadMessages().forEach(m=>{ const k=GMt[m.id]?"g:"+GMt[m.id]:(isStu()?stuThreadKey(m):m.sid); (groups[k]||(groups[k]=[])).push(m); });
  Object.keys(groups).forEach(sid=>{
@@ -20492,7 +20875,7 @@ function tlItems(){
 function updateHomeBadges(items){
  const b=$("homeTabBtn"); if(!b) return;
  const msgs=unreadMessages().length;
- const others=(items||[]).filter(it=>it.type==="grade"?it.today:((it.type==="sub"||it.type==="appel"||it.type==="hwt"||it.type==="colle")?(it.todo||!!it.badge):false)).length;
+ const others=(items||[]).filter(it=>it.type==="grade"?it.today:((it.type==="sub"||it.type==="appel"||it.type==="hwt"||it.type==="colle"||it.type==="wr")?(it.todo||!!it.badge):false)).length;
  const set=(cls,n)=>{
   let el=b.querySelector("."+cls);
   if(!n){ if(el) el.remove(); return; }
@@ -20517,6 +20900,7 @@ function renderTimeline(){
   else if(it.type==="hwt") dot='<span class="tl-dot hwt'+(isNew?" new":"")+'"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M8 10l2.5 2.5L16 7"/></svg></span>';
   else if(it.type==="appel") dot='<span class="tl-dot appel'+(isNew?" new":"")+'"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></svg></span>';
   else if(it.type==="colle") dot='<span class="tl-dot colle'+(isNew?" new":"")+'" style="--c:'+it.col+'"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18v.5"/></svg></span>';
+  else if(it.type==="wr") dot='<span class="tl-dot wr'+(isNew?" new":"")+'"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg></span>';
   else dot='<span class="tl-dot msg'+(isNew?" new":"")+'">'+ICON_MAIL+'</span>';
   if(it.links&&it.links.length){   /* plusieurs tests du même devoir : la notification n'est pas un bouton, chaque test est un lien */
    html+='<div class="tl-it tl-multi">'+dot+'<span class="tl-tx"><b>'+esc(it.title)+(it.todo?'<span class="tl-tag'+(it.late?" late":"")+'">'+esc(it.tag||"À faire")+'</span>':"")+'</b>'
@@ -20670,7 +21054,8 @@ function openPost(id){
  setTimeout(()=>$("pmEditor").focus(),30);
 }
 function savePost(){
- const html=clean($("pmEditor").innerHTML), hasContent=$("pmEditor").textContent.trim()||/<img/i.test(html);
+ if(pmUploads>0||$("pmEditor").querySelector(".pm-upl")){ toast("Patiente : l’envoi d’une image est en cours."); if(PM.prev) setPreview(false); return; }
+ const html=pmStripData(clean($("pmEditor").innerHTML)), hasContent=$("pmEditor").textContent.trim()||/<img/i.test(html);
  if(!hasContent){ toast("Écris un texte avant de valider."); if(PM.prev) setPreview(false); return; }
  if(!PM.pick.all&&!PM.pick.ids.size){ toast("Choisis au moins un élève."); if(PM.prev) setPreview(false); return; }
  ensure(); const now=new Date().toISOString(), ids=[...PM.pick.ids];
@@ -20678,6 +21063,38 @@ function savePost(){
  if(p){ Object.assign(p,{html,color:PM.color,all:PM.pick.all,ids,updatedAt:now}); }
  else DATA.posts.push({id:uid("post"),html,color:PM.color,all:PM.pick.all,ids,createdAt:now,author:profName()});
  saveData(); closeModal("postModal"); renderHome(); toast("Post publié.");
+}
+/* ── Images dans les posts : réduites par le navigateur, enregistrées dans Google Drive (comme les images des quiz) ; seul l'identifiant est stocké dans le post ── */
+const PM_IMG_MAX=8;
+let pmUploads=0;
+function pmStripData(html){
+ const t=document.createElement("template"); t.innerHTML=html; let n=0;
+ t.content.querySelectorAll(".pm-upl").forEach(x=>x.remove());
+ t.content.querySelectorAll("img").forEach(im=>{ if(/^\s*(data:|blob:)/i.test(im.getAttribute("src")||"")){ im.remove(); n++; } });
+ if(n) toast("Une image collée depuis une autre page n’a pas pu être gardée : utilise le bouton image.");
+ return t.innerHTML;
+}
+function pmImgHtml(id){ id=otCleanImgId(id); return '<img class="post-img" data-id="'+id+'" src="'+otImgUrl(id,1400)+'" alt="Image" style="width:100%" referrerpolicy="no-referrer">'; }
+async function pmAddImages(files){
+ files=[...files].filter(f=>/^image\//.test(f.type||"")); if(!files.length) return;
+ const ed=$("pmEditor");
+ for(const f of files){
+  if(ed.querySelectorAll("img").length>=PM_IMG_MAX){ toast("Maximum "+PM_IMG_MAX+" images par post."); break; }
+  const pid="pmu"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  restoreRange();
+  document.execCommand("insertHTML",false,'<span class="pm-upl" id="'+pid+'" contenteditable="false"><span class="pm-upl-t">Préparation de l’image…</span><span class="pm-upl-track"><i></i></span></span>&nbsp;');
+  const ph=document.getElementById(pid);
+  const setP=(pct,txt)=>{ if(!ph) return; const t=ph.querySelector(".pm-upl-t"), i=ph.querySelector("i"); if(t) t.textContent=txt; if(i) i.style.width=pct+"%"; };
+  pmUploads++;
+  try{
+   const data=await otCompressImage(f);
+   setP(100,"Envoi de l’image…"); { const i=ph&&ph.querySelector("i"); if(i) i.classList.add("w"); }
+   const j=await api("uploadImage",{ name:String(f.name||"image").slice(0,80), mime:"image/jpeg", data });
+   if(!j||!j.ok||!j.id) throw new Error((j&&j.error)||"échec de l’envoi");
+   if(ph&&ph.isConnected) ph.outerHTML=pmImgHtml(j.id);
+  }catch(err){ if(ph&&ph.isConnected) ph.remove(); toast("Image non envoyée : "+((err&&err.message)||err)); }
+  pmUploads--;
+ }
 }
 function restoreRange(){
  const ed=$("pmEditor"); ed.focus();
@@ -21244,6 +21661,7 @@ $("homeView").addEventListener("click",e=>{
    try{ if(isStu()){ goTab("vieView"); vsDetail(AUTH.studentId,b.dataset.san); } else vsJudge(b.dataset.stu,b.dataset.san); }catch(x){ console.warn("colle timeline:",x); }
   }
   else if(k==="msg"){ openThread(b.dataset.sid||"stu"); }
+  else if(k==="wr"){ goTab("homeworkView"); try{ if(window.wrOpenRendus) window.wrOpenRendus(); }catch(x){ console.warn("rendus timeline:",x); } }
  }
  else if(act==="thread") openThread(b.dataset.sid);
  else if(act==="back"){ H.thread=null; H.reply=null; renderChat(); }
@@ -21276,7 +21694,28 @@ pm.addEventListener("click",e=>{
  const sw=e.target.closest("[data-sw]"); if(sw){ PM.color=sw.dataset.sw; drawSwatches(); return; }
  const cmd=e.target.closest("[data-pm-cmd]"); if(cmd){ pmExec(cmd.dataset.pmCmd); return; }
 });
-pm.addEventListener("mousedown",e=>{ if(e.target.closest("[data-pm-cmd]")) e.preventDefault(); });
+pm.addEventListener("mousedown",e=>{ if(e.target.closest("[data-pm-cmd],[data-pm-img]")) e.preventDefault(); });
+pm.addEventListener("click",e=>{ if(e.target.closest("[data-pm-img]")) $("pmImgInput").click(); });
+$("pmImgInput").addEventListener("change",e=>{ const fl=[...(e.target.files||[])]; e.target.value=""; if(fl.length) pmAddImages(fl); });
+$("pmEditor").addEventListener("paste",e=>{
+ const fl=[...((e.clipboardData&&e.clipboardData.files)||[])].filter(f=>/^image\//.test(f.type||""));
+ if(fl.length){ e.preventDefault(); pmAddImages(fl); }
+});
+$("pmEditor").addEventListener("dragover",e=>{ if(e.dataTransfer&&[...(e.dataTransfer.types||[])].indexOf("Files")>=0) e.preventDefault(); });
+$("pmEditor").addEventListener("drop",e=>{
+ const fl=[...((e.dataTransfer&&e.dataTransfer.files)||[])].filter(f=>/^image\//.test(f.type||""));
+ if(fl.length){ e.preventDefault(); pmAddImages(fl); }
+});
+$("pmEditor").addEventListener("dblclick",e=>{
+ const im=e.target.closest&&e.target.closest("img"); if(!im) return;
+ const cur=parseInt(im.style.width,10)||100; im.style.width=(cur>=100?60:(cur>=60?35:100))+"%";
+});
+/* Affichage des posts : image cassée → solutions de repli ; clic = agrandir */
+document.addEventListener("error",e=>{ const el=e.target; if(el&&el.tagName==="IMG"&&el.classList&&el.classList.contains("post-img")&&typeof otImgFallback==="function") otImgFallback(el); },true);
+document.addEventListener("click",e=>{
+ const im=e.target.closest&&e.target.closest(".post-body img.post-img");
+ if(im&&!im.closest("#pmEditor")&&im.dataset.id) window.open("https://lh3.googleusercontent.com/d/"+encodeURIComponent(im.dataset.id)+"=w2000","_blank","noopener");
+});
 pm.addEventListener("change",e=>{
  const s=e.target.closest("[data-pm-sel]"); if(s) pmExec(s.dataset.pmSel,s.value);
 });
@@ -22616,6 +23055,44 @@ body:not(.student-mode) #homeworkView .hw-subtabs ~ .card{ margin-top:0; border-
 #onlineTestsView .online-tests-toolbar .ot-filters{ display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; align-items:center }
 #onlineTestsView .online-tests-toolbar .ot-filters > .otsearch,
 #onlineTestsView .online-tests-toolbar .ot-filters > .cs{ flex:none !important; width:100% !important; min-width:0 !important }
+</style>
+<style id="patch-wr-v2">
+/* ── Devoirs rendus v2 : pastilles vertes, « Vu », « Tout télécharger », carte élève verte, confirmation ── */
+.tl-dot.wr{ --c:#16a34a }
+.wr-dot{ display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#16a34a; color:#fff; font-size:12px; font-weight:700; line-height:1 }
+.wr-dot[hidden]{ display:none }
+.wr-dot-tab{ margin-left:8px; vertical-align:middle }
+.wr-new{ display:inline-block; font-size:11px; font-weight:700; color:#15803d; background:#dcfce7; border-radius:999px; padding:1px 8px; margin-left:6px }
+.wr-table tr.wr-seen td:not(:last-child){ opacity:.6 }
+.wr-vu{ min-width:54px; justify-content:center }
+.wr-btns{ display:inline-flex; align-items:stretch; justify-content:flex-end; gap:6px; vertical-align:middle }
+.wr-btns .btn{ display:inline-flex; align-items:center; justify-content:center; gap:6px; margin:0; line-height:1.2 }
+.wr-reset{ padding-left:9px; padding-right:9px; color:#b45309 } .wr-reset svg{ display:block }
+.wr-reset:hover{ background:#fef3c7 }
+.wr-vu.on{ background:#16a34a; border-color:#16a34a; color:#fff }
+.wr-vu.on:hover{ background:#15803d }
+.wr-dlall{ display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; font-size:13px; white-space:nowrap }
+.wr-dlall svg{ flex:none }
+.wr-card.done{ border-color:#4ade80; background:#f0fdf4 }
+.wr-card.done .wr-badge{ background:#16a34a; color:#fff }
+.wr-flist{ list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:4px }
+.wr-flist li{ display:flex; align-items:center; gap:8px; font-size:13.5px; color:#14532d; min-width:0 }
+.wr-flist .wr-fn{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.wr-flist small{ flex:none; color:#64748b }
+.wr-flist li button{ flex:none; border:none; background:none; cursor:pointer; font-size:20px; line-height:1; color:#dc2626; padding:0 4px }
+.wr-flist li.rm .wr-fn{ text-decoration:line-through; opacity:.55 }
+.wr-flist li.rm button{ color:#0471b5; font-size:16px }
+.wr-edit{ margin-top:10px }
+.wr-btnrow{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px }
+.wr-btnrow .wr-send{ margin-top:0 }
+.wr-send:disabled{ opacity:.5; cursor:not-allowed }
+.wr-closed{ margin-top:8px; padding:0; border:0; background:none; color:#64748b; font-size:13px; text-align:left }
+.wr-cf-intro{ margin:6px 0 0; color:#334155; font-size:14px }
+.wr-cf-list{ list-style:none; margin:10px 0 0; padding:8px 10px; max-height:40vh; overflow:auto; background:#f1f5f9; border-radius:10px; display:flex; flex-direction:column; gap:6px }
+.wr-cf-list li{ display:flex; align-items:center; gap:8px; font-size:14px; color:#0f172a; min-width:0 }
+.wr-cf-list .wr-fn{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.wr-cf-list small{ flex:none; color:#64748b }
+.wr-cf-new{ flex:none; font-style:normal; font-size:11px; font-weight:700; color:#15803d; background:#dcfce7; border-radius:999px; padding:1px 8px }
 </style>
 </body>
 </html>
